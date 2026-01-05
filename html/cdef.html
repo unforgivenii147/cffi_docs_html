@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Preparing and Distributing modules &#8212; CFFI 1.17.1 documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=3707c40e"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Using CFFI for embedding" href="embedding.html" />
+    <link rel="prev" title="CFFI Reference" href="ref.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="preparing-and-distributing-modules">
+<h1><a class="toc-backref" href="#id9" role="doc-backlink">Preparing and Distributing modules</a><a class="headerlink" href="#preparing-and-distributing-modules" title="Link to this heading">¶</a></h1>
+<nav class="contents" id="contents">
+<p class="topic-title">Contents</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#preparing-and-distributing-modules" id="id9">Preparing and Distributing modules</a></p>
+<ul>
+<li><p><a class="reference internal" href="#ffi-ffibuilder-cdef-declaring-types-and-functions" id="id10">ffi/ffibuilder.cdef(): declaring types and functions</a></p></li>
+<li><p><a class="reference internal" href="#ffi-dlopen-loading-libraries-in-abi-mode" id="id11">ffi.dlopen(): loading libraries in ABI mode</a></p></li>
+<li><p><a class="reference internal" href="#ffibuilder-set-source-preparing-out-of-line-modules" id="id12">ffibuilder.set_source(): preparing out-of-line modules</a></p></li>
+<li><p><a class="reference internal" href="#letting-the-c-compiler-fill-the-gaps" id="id13">Letting the C compiler fill the gaps</a></p></li>
+<li><p><a class="reference internal" href="#ffibuilder-compile-etc-compiling-out-of-line-modules" id="id14">ffibuilder.compile() etc.: compiling out-of-line modules</a></p></li>
+<li><p><a class="reference internal" href="#ffi-ffibuilder-include-combining-multiple-cffi-interfaces" id="id15">ffi/ffibuilder.include(): combining multiple CFFI interfaces</a></p></li>
+<li><p><a class="reference internal" href="#ffi-cdef-limitations" id="id16">ffi.cdef() limitations</a></p></li>
+<li><p><a class="reference internal" href="#debugging-dlopen-ed-c-libraries" id="id17">Debugging dlopen’ed C libraries</a></p></li>
+<li><p><a class="reference internal" href="#ffi-verify-in-line-api-mode" id="id18">ffi.verify(): in-line API-mode</a></p></li>
+<li><p><a class="reference internal" href="#upgrading-from-cffi-0-9-to-cffi-1-0" id="id19">Upgrading from CFFI 0.9 to CFFI 1.0</a></p></li>
+</ul>
+</li>
+</ul>
+</nav>
+<p>There are three or four different ways to use CFFI in a project.
+In order of complexity:</p>
+<ul>
+<li><p>The <strong>“in-line”, “ABI mode”</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">cffi</span>
+
+<span class="n">ffi</span> <span class="o">=</span> <span class="n">cffi</span><span class="o">.</span><span class="n">FFI</span><span class="p">()</span>
+<span class="n">ffi</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;C-like declarations&quot;</span><span class="p">)</span>
+<span class="n">lib</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">dlopen</span><span class="p">(</span><span class="s2">&quot;libpath&quot;</span><span class="p">)</span>
+
+<span class="c1"># use ffi and lib here</span>
+</pre></div>
+</div>
+</li>
+</ul>
+<ul id="out-of-line-abi">
+<li><p>The <strong>“out-of-line”,</strong> but still <strong>“ABI mode”,</strong> useful to organize
+the code and reduce the import time:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># in a separate file &quot;package/foo_build.py&quot;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">cffi</span>
+
+<span class="n">ffibuilder</span> <span class="o">=</span> <span class="n">cffi</span><span class="o">.</span><span class="n">FFI</span><span class="p">()</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;package._foo&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;C-like declarations&quot;</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">ffibuilder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>Running <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">foo_build.py</span></code> produces a file <code class="docutils literal notranslate"><span class="pre">_foo.py</span></code>, which
+can then be imported in the main program:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">package._foo</span><span class="w"> </span><span class="kn">import</span> <span class="n">ffi</span>
+<span class="n">lib</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">dlopen</span><span class="p">(</span><span class="s2">&quot;libpath&quot;</span><span class="p">)</span>
+
+<span class="c1"># use ffi and lib here</span>
+</pre></div>
+</div>
+</li>
+</ul>
+<ul id="out-of-line-api">
+<li><p>The <strong>“out-of-line”, “API mode”</strong> gives you the most flexibility
+and speed to access a C library at the level of C, instead of at the
+binary level:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># in a separate file &quot;package/foo_build.py&quot;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">cffi</span>
+
+<span class="n">ffibuilder</span> <span class="o">=</span> <span class="n">cffi</span><span class="o">.</span><span class="n">FFI</span><span class="p">()</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;package._foo&quot;</span><span class="p">,</span> <span class="sa">r</span><span class="s2">&quot;&quot;&quot;real C code&quot;&quot;&quot;</span><span class="p">)</span>   <span class="c1"># &lt;=</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;C-like declarations with &#39;...&#39;&quot;</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">ffibuilder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Running <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">foo_build.py</span></code> produces a file <code class="docutils literal notranslate"><span class="pre">_foo.c</span></code> and
+invokes the C compiler to turn it into a file <code class="docutils literal notranslate"><span class="pre">_foo.so</span></code> (or
+<code class="docutils literal notranslate"><span class="pre">_foo.pyd</span></code> or <code class="docutils literal notranslate"><span class="pre">_foo.dylib</span></code>).  It is a C extension module which
+can be imported in the main program:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">package._foo</span><span class="w"> </span><span class="kn">import</span> <span class="n">ffi</span><span class="p">,</span> <span class="n">lib</span>
+<span class="c1"># no ffi.dlopen()</span>
+
+<span class="c1"># use ffi and lib here</span>
+</pre></div>
+</div>
+</li>
+</ul>
+<ul id="distutils-setuptools">
+<li><p>Finally, you can (but don’t have to) use CFFI’s <strong>Distutils</strong> or
+<strong>Setuptools integration</strong> when writing a <code class="docutils literal notranslate"><span class="pre">setup.py</span></code>.  For
+Distutils (only in out-of-line API mode; deprecated since
+Python 3.10):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># setup.py (requires CFFI to be installed first)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">distutils.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">setup</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">foo_build</span>   <span class="c1"># possibly with sys.path tricks to find it</span>
+
+<span class="n">setup</span><span class="p">(</span>
+    <span class="o">...</span><span class="p">,</span>
+    <span class="n">ext_modules</span><span class="o">=</span><span class="p">[</span><span class="n">foo_build</span><span class="o">.</span><span class="n">ffibuilder</span><span class="o">.</span><span class="n">distutils_extension</span><span class="p">()],</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>For Setuptools (out-of-line only, but works in ABI or API mode;
+recommended):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># setup.py (with automatic dependency tracking)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">setuptools</span><span class="w"> </span><span class="kn">import</span> <span class="n">setup</span>
+
+<span class="n">setup</span><span class="p">(</span>
+    <span class="o">...</span><span class="p">,</span>
+    <span class="n">setup_requires</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;cffi&gt;=1.0.0&quot;</span><span class="p">],</span>
+    <span class="n">cffi_modules</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;package/foo_build.py:ffibuilder&quot;</span><span class="p">],</span>
+    <span class="n">install_requires</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;cffi&gt;=1.0.0&quot;</span><span class="p">],</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>Note again that the <code class="docutils literal notranslate"><span class="pre">foo_build.py</span></code> example contains the following
+lines, which mean that the <code class="docutils literal notranslate"><span class="pre">ffibuilder</span></code> is not actually compiled
+when <code class="docutils literal notranslate"><span class="pre">package.foo_build</span></code> is merely imported—it will be compiled
+independently by the Setuptools logic, using compilation parameters
+provided by Setuptools:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>    <span class="c1"># not when running with setuptools</span>
+    <span class="n">ffibuilder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+</li>
+<li><p>Note that some bundler tools that try to find all modules used by a
+project, like PyInstaller, will miss <code class="docutils literal notranslate"><span class="pre">_cffi_backend</span></code> in the
+out-of-line mode because your program contains no explicit <code class="docutils literal notranslate"><span class="pre">import</span>
+<span class="pre">cffi</span></code> or <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">_cffi_backend</span></code>.  You need to add
+<code class="docutils literal notranslate"><span class="pre">_cffi_backend</span></code> explicitly (as a “hidden import” in PyInstaller,
+but it can also be done more generally by adding the line <code class="docutils literal notranslate"><span class="pre">import</span>
+<span class="pre">_cffi_backend</span></code> in your main program).</p></li>
+</ul>
+<p>Note that CFFI actually contains two different <code class="docutils literal notranslate"><span class="pre">FFI</span></code> classes.  The
+page <a class="reference external" href="using.html">Using the ffi/lib objects</a> describes the common functionality.
+It is what you get in the <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">package._foo</span> <span class="pre">import</span> <span class="pre">ffi</span></code> lines above.
+On the other hand, the extended <code class="docutils literal notranslate"><span class="pre">FFI</span></code> class is the one you get from
+<code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">cffi;</span> <span class="pre">ffi_or_ffibuilder</span> <span class="pre">=</span> <span class="pre">cffi.FFI()</span></code>.  It has the same
+functionality (for in-line use), but also the extra methods described
+below (to prepare the FFI).  NOTE: We use the name <code class="docutils literal notranslate"><span class="pre">ffibuilder</span></code>
+instead of <code class="docutils literal notranslate"><span class="pre">ffi</span></code> in the out-of-line context, when the code is about
+producing a <code class="docutils literal notranslate"><span class="pre">_foo.so</span></code> file; this is an attempt to distinguish it
+from the different <code class="docutils literal notranslate"><span class="pre">ffi</span></code> object that you get by later saying
+<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">_foo</span> <span class="pre">import</span> <span class="pre">ffi</span></code>.</p>
+<p>The reason for this split of functionality is that a regular program
+using CFFI out-of-line does not need to import the <code class="docutils literal notranslate"><span class="pre">cffi</span></code> pure
+Python package at all.  (Internally it still needs <code class="docutils literal notranslate"><span class="pre">_cffi_backend</span></code>,
+a C extension module that comes with CFFI; this is why CFFI is also
+listed in <code class="docutils literal notranslate"><span class="pre">install_requires=..</span></code> above.  In the future this might be
+split into a different PyPI package that only installs
+<code class="docutils literal notranslate"><span class="pre">_cffi_backend</span></code>.)</p>
+<p>Note that a few small differences do exist: notably, <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">_foo</span> <span class="pre">import</span>
+<span class="pre">ffi</span></code> returns an object of a type written in C, which does not let you
+add random attributes to it (nor does it have all the
+underscore-prefixed internal attributes of the Python version).
+Similarly, the <code class="docutils literal notranslate"><span class="pre">lib</span></code> objects returned by the C version are read-only,
+apart from writes to global variables.  Also, <code class="docutils literal notranslate"><span class="pre">lib.__dict__</span></code> does
+not work before version 1.2 or if <code class="docutils literal notranslate"><span class="pre">lib</span></code> happens to declare a name
+called <code class="docutils literal notranslate"><span class="pre">__dict__</span></code> (use instead <code class="docutils literal notranslate"><span class="pre">dir(lib)</span></code>).  The same is true
+for <code class="docutils literal notranslate"><span class="pre">lib.__class__</span></code>, <code class="docutils literal notranslate"><span class="pre">lib.__all__</span></code> and <code class="docutils literal notranslate"><span class="pre">lib.__name__</span></code> added
+in successive versions.</p>
+<section id="ffi-ffibuilder-cdef-declaring-types-and-functions">
+<span id="cdef"></span><h2><a class="toc-backref" href="#id10" role="doc-backlink">ffi/ffibuilder.cdef(): declaring types and functions</a><a class="headerlink" href="#ffi-ffibuilder-cdef-declaring-types-and-functions" title="Link to this heading">¶</a></h2>
+<p><strong>ffi/ffibuilder.cdef(source)</strong>: parses the given C source.
+It registers all the functions, types, constants and global variables in
+the C source.  The types can be used immediately in <code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code> and
+other functions.  Before you can access the functions and global
+variables, you need to give <code class="docutils literal notranslate"><span class="pre">ffi</span></code> another piece of information: where
+they actually come from (which you do with either <code class="docutils literal notranslate"><span class="pre">ffi.dlopen()</span></code> or
+<code class="docutils literal notranslate"><span class="pre">ffi.set_source()</span></code>).</p>
+<p id="all-types-listed-above">The C source is parsed internally (using <code class="docutils literal notranslate"><span class="pre">pycparser</span></code>).  This code
+cannot contain <code class="docutils literal notranslate"><span class="pre">#include</span></code>.  It should typically be a self-contained
+piece of declarations extracted from a man page.  The only things it
+can assume to exist are the standard types:</p>
+<ul class="simple">
+<li><p>char, short, int, long, long long (both signed and unsigned)</p></li>
+<li><p>float, double, long double</p></li>
+<li><p>intN_t, uintN_t (for N=8,16,32,64), intptr_t, uintptr_t, ptrdiff_t,
+size_t, ssize_t</p></li>
+<li><p>wchar_t (if supported by the backend).  <em>New in version 1.11:</em>
+char16_t and char32_t.</p></li>
+<li><p>_Bool and bool (equivalent).  If not directly supported by the C
+compiler, this is declared with the size of <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">char</span></code>.</p></li>
+<li><p>FILE.  <a class="reference external" href="ref.html#file">See here.</a></p></li>
+<li><p>all <a class="reference external" href="http://msdn.microsoft.com/en-us/library/windows/desktop/aa383751%28v=vs.85%29.aspx">common Windows types</a> are defined if you run
+on Windows (<code class="docutils literal notranslate"><span class="pre">DWORD</span></code>, <code class="docutils literal notranslate"><span class="pre">LPARAM</span></code>, etc.).  Exception:
+<code class="docutils literal notranslate"><span class="pre">TBYTE</span> <span class="pre">TCHAR</span> <span class="pre">LPCTSTR</span> <span class="pre">PCTSTR</span> <span class="pre">LPTSTR</span> <span class="pre">PTSTR</span> <span class="pre">PTBYTE</span> <span class="pre">PTCHAR</span></code> are
+not automatically defined; see <a class="reference internal" href="#ffi-set-unicode">ffi.set_unicode()</a>.</p></li>
+<li><p>the other standard integer types from
+stdint.h, like <code class="docutils literal notranslate"><span class="pre">intmax_t</span></code>, as long as they map to integers of 1,
+2, 4 or 8 bytes.  Larger integers are not supported.</p></li>
+</ul>
+<p>The declarations can also contain “<code class="docutils literal notranslate"><span class="pre">...</span></code>” at various places; these are
+placeholders that will be completed by the compiler.  More information
+about it below in <a class="reference internal" href="#letting-the-c-compiler-fill-the-gaps">Letting the C compiler fill the gaps</a>.</p>
+<p>Note that all standard type names listed above are handled as
+<em>defaults</em> only (apart from the ones that are keywords in the C
+language).  If your <code class="docutils literal notranslate"><span class="pre">cdef</span></code> contains an explicit typedef that
+redefines one of the types above, then the default described above is
+ignored.  (This is a bit hard to implement cleanly, so in some corner
+cases it might fail, notably with the error <code class="docutils literal notranslate"><span class="pre">Multiple</span> <span class="pre">type</span> <span class="pre">specifiers</span>
+<span class="pre">with</span> <span class="pre">a</span> <span class="pre">type</span> <span class="pre">tag</span></code>.  Please report it as a bug if it does.)</p>
+<p>Multiple calls to <code class="docutils literal notranslate"><span class="pre">ffi.cdef()</span></code> are possible.  Beware that it can be
+slow to call <code class="docutils literal notranslate"><span class="pre">ffi.cdef()</span></code> a lot of times, a consideration that is
+important mainly in in-line mode.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">ffi.cdef()</span></code> call optionally takes an extra argument: either
+<code class="docutils literal notranslate"><span class="pre">packed</span></code> or <code class="docutils literal notranslate"><span class="pre">pack</span></code>.  If you pass <code class="docutils literal notranslate"><span class="pre">packed=True</span></code>,
+then all structs declared within
+this cdef are “packed”.  (If you need both packed and non-packed
+structs, use several cdefs in sequence.)  This
+has a meaning similar to <code class="docutils literal notranslate"><span class="pre">__attribute__((packed))</span></code> in GCC.  It
+specifies that all structure fields should have an alignment of one
+byte.  (Note that the packed attribute has no effect on bit fields so
+far, which mean that they may be packed differently than on GCC.
+Also, this has no effect on structs declared with <code class="docutils literal notranslate"><span class="pre">&quot;...;&quot;</span></code>—more
+about it later in <a class="reference internal" href="#letting-the-c-compiler-fill-the-gaps">Letting the C compiler fill the gaps</a>.  In
+particular, if your C source uses other attributes like
+<code class="docutils literal notranslate"><span class="pre">__attribute__((aligned(16)))</span></code>, there is no way to declare this fact
+in the <code class="docutils literal notranslate"><span class="pre">cdef()</span></code>, but you can generally just declare the struct with
+<code class="docutils literal notranslate"><span class="pre">&quot;...;&quot;</span></code> as the last field.)</p>
+<p><em>New in version 1.12:</em>  In ABI mode, you can also pass <code class="docutils literal notranslate"><span class="pre">pack=n</span></code>,
+with an integer <code class="docutils literal notranslate"><span class="pre">n</span></code> which must be a power of two.  Then the
+alignment of any field is limited to <code class="docutils literal notranslate"><span class="pre">n</span></code> if it would otherwise be
+greater than <code class="docutils literal notranslate"><span class="pre">n</span></code>.  Passing <code class="docutils literal notranslate"><span class="pre">pack=1</span></code> is equivalent to passing
+<code class="docutils literal notranslate"><span class="pre">packed=True</span></code>.  This is meant to emulate <code class="docutils literal notranslate"><span class="pre">#pragma</span> <span class="pre">pack(n)</span></code> from
+the MSVC compiler.  On Windows, the default is <code class="docutils literal notranslate"><span class="pre">pack=8</span></code> (from cffi
+1.12 onwards); on other platforms, the default is <code class="docutils literal notranslate"><span class="pre">pack=None</span></code>.</p>
+<p>Note that you can use the type-qualifiers <code class="docutils literal notranslate"><span class="pre">const</span></code> and <code class="docutils literal notranslate"><span class="pre">restrict</span></code>
+(but not <code class="docutils literal notranslate"><span class="pre">__restrict</span></code> or <code class="docutils literal notranslate"><span class="pre">__restrict__</span></code>) in the <code class="docutils literal notranslate"><span class="pre">cdef()</span></code>, but
+this has no effect on the cdata objects that you get at run-time (they
+are never <code class="docutils literal notranslate"><span class="pre">const</span></code>).  The effect is limited to knowing if a global
+variable is meant to be a constant or not.  Also, <em>new in version
+1.3:</em> when using <code class="docutils literal notranslate"><span class="pre">set_source()</span></code> or <code class="docutils literal notranslate"><span class="pre">verify()</span></code>, these two
+qualifiers are copied from the cdef to the generated C code; this
+fixes warnings by the C compiler.</p>
+<p>Note a trick if you copy-paste code from sources in which there are
+extra macros (for example, the Windows documentation uses SAL
+annotations like <code class="docutils literal notranslate"><span class="pre">_In_</span></code> or <code class="docutils literal notranslate"><span class="pre">_Out_</span></code>).  These hints must be removed
+in the string given to cdef(), but it can be done programmatically
+like this:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ffi</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;\b(_In_|_Inout_|_Out_|_Outptr_)(opt_)?\b&quot;</span><span class="p">,</span> <span class="s2">&quot; &quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    DWORD WINAPI GetModuleFileName(</span>
+<span class="sd">      _In_opt_ HMODULE hModule,</span>
+<span class="sd">      _Out_    LPTSTR  lpFilename,</span>
+<span class="sd">      _In_     DWORD   nSize</span>
+<span class="sd">    );</span>
+<span class="sd">  &quot;&quot;&quot;</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Note also that pycparser, the underlying C parser, recognizes
+preprocessor-like directives in the following format: <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">NUMBER</span>
+<span class="pre">&quot;FILE&quot;</span></code>.  For example, if you put <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">42</span> <span class="pre">&quot;foo.h&quot;</span></code> in the middle of the
+string passed to <code class="docutils literal notranslate"><span class="pre">cdef()</span></code> and there is an error two lines later, then
+it is reported with an error message that starts with <code class="docutils literal notranslate"><span class="pre">foo.h:43:</span></code> (the
+line which is given the number 42 is the line immediately after the
+directive).  <em>New in version 1.10.1:</em>  CFFI automatically puts the line
+<code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">1</span> <span class="pre">&quot;&lt;cdef</span> <span class="pre">source</span> <span class="pre">string&gt;&quot;</span></code> just before the string you give to
+<code class="docutils literal notranslate"><span class="pre">cdef()</span></code>.</p>
+<p id="ffi-set-unicode"><strong>ffi.set_unicode(enabled_flag)</strong>: Windows: if <code class="docutils literal notranslate"><span class="pre">enabled_flag</span></code> is
+True, enable the <code class="docutils literal notranslate"><span class="pre">UNICODE</span></code> and <code class="docutils literal notranslate"><span class="pre">_UNICODE</span></code> defines in C, and
+declare the types <code class="docutils literal notranslate"><span class="pre">TBYTE</span> <span class="pre">TCHAR</span> <span class="pre">LPCTSTR</span> <span class="pre">PCTSTR</span> <span class="pre">LPTSTR</span> <span class="pre">PTSTR</span> <span class="pre">PTBYTE</span>
+<span class="pre">PTCHAR</span></code> to be (pointers to) <code class="docutils literal notranslate"><span class="pre">wchar_t</span></code>.  If <code class="docutils literal notranslate"><span class="pre">enabled_flag</span></code> is
+False, declare these types to be (pointers to) plain 8-bit characters.
+(These types are not predeclared at all if you don’t call
+<code class="docutils literal notranslate"><span class="pre">set_unicode()</span></code>.)</p>
+<p>The reason behind this method is that a lot of standard functions have
+two versions, like <code class="docutils literal notranslate"><span class="pre">MessageBoxA()</span></code> and <code class="docutils literal notranslate"><span class="pre">MessageBoxW()</span></code>.  The
+official interface is <code class="docutils literal notranslate"><span class="pre">MessageBox()</span></code> with arguments like
+<code class="docutils literal notranslate"><span class="pre">LPTCSTR</span></code>.  Depending on whether <code class="docutils literal notranslate"><span class="pre">UNICODE</span></code> is defined or not, the
+standard header renames the generic function name to one of the two
+specialized versions, and declares the correct (unicode or not) types.</p>
+<p>Usually, the right thing to do is to call this method with True.  Be
+aware (particularly on Python 2) that, afterwards, you need to pass unicode
+strings as arguments instead of byte strings.</p>
+</section>
+<section id="ffi-dlopen-loading-libraries-in-abi-mode">
+<span id="dlopen"></span><span id="loading-libraries"></span><h2><a class="toc-backref" href="#id11" role="doc-backlink">ffi.dlopen(): loading libraries in ABI mode</a><a class="headerlink" href="#ffi-dlopen-loading-libraries-in-abi-mode" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">ffi.dlopen(libpath,</span> <span class="pre">[flags])</span></code>: this function opens a shared library and
+returns a module-like library object.  Use this when you are fine with
+the limitations of ABI-level access to the system (dependency on ABI
+details, getting crashes instead of C compiler errors/warnings, and
+higher overhead to call the C functions).  In case of doubt, read again
+<a class="reference external" href="overview.html#abi-versus-api">ABI versus API</a> in the overview.</p>
+<p>You can use the library object to call the functions previously
+declared by <code class="docutils literal notranslate"><span class="pre">ffi.cdef()</span></code>, to read constants, and to read or write
+global variables.  Note that you can use a single <code class="docutils literal notranslate"><span class="pre">cdef()</span></code> to
+declare functions from multiple libraries, as long as you load each of
+them with <code class="docutils literal notranslate"><span class="pre">dlopen()</span></code> and access the functions from the correct one.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">libpath</span></code> is the file name of the shared library, which can
+contain a full path or not (in which case it is searched in standard
+locations, as described in <code class="docutils literal notranslate"><span class="pre">man</span> <span class="pre">dlopen</span></code>), with extensions or not.
+Alternatively, if <code class="docutils literal notranslate"><span class="pre">libpath</span></code> is None, it returns the standard C library
+(which can be used to access the functions of glibc, on Linux).  Note
+that <code class="docutils literal notranslate"><span class="pre">libpath</span></code> <a class="reference external" href="http://bugs.python.org/issue23606">cannot be None</a> on Windows with Python 3.</p>
+<p>Let me state it again: this gives ABI-level access to the library, so
+you need to have all types declared manually exactly as they were
+while the library was made.  No checking is done.  Mismatches can
+cause random crashes.  API-level access, on the other hand, is safer.
+Speed-wise, API-level access is much faster (it is common to have
+the opposite misconception about performance).</p>
+<p>Note that only functions and global variables live in library objects;
+the types exist in the <code class="docutils literal notranslate"><span class="pre">ffi</span></code> instance independently of library objects.
+This is due to the C model: the types you declare in C are not tied to a
+particular library, as long as you <code class="docutils literal notranslate"><span class="pre">#include</span></code> their headers; but you
+cannot call functions from a library without linking it in your program,
+as <code class="docutils literal notranslate"><span class="pre">dlopen()</span></code> does dynamically in C.</p>
+<p>For the optional <code class="docutils literal notranslate"><span class="pre">flags</span></code> argument, see <code class="docutils literal notranslate"><span class="pre">man</span> <span class="pre">dlopen</span></code> (ignored on
+Windows).  It defaults to <code class="docutils literal notranslate"><span class="pre">ffi.RTLD_NOW</span></code>.</p>
+<p>This function returns a “library” object that gets closed when it goes
+out of scope.  Make sure you keep the library object around as long as
+needed.  (Alternatively, the out-of-line FFIs have a method
+<code class="docutils literal notranslate"><span class="pre">ffi.dlclose(lib)</span></code>.)</p>
+<p id="dlopen-note">Note: the old version of <code class="docutils literal notranslate"><span class="pre">ffi.dlopen()</span></code> from the in-line ABI mode
+tries to use <code class="docutils literal notranslate"><span class="pre">ctypes.util.find_library()</span></code> if it cannot directly find
+the library.  The newer out-of-line <code class="docutils literal notranslate"><span class="pre">ffi.dlopen()</span></code> no longer does it
+automatically; it simply passes the argument it receives to the
+underlying <code class="docutils literal notranslate"><span class="pre">dlopen()</span></code> or <code class="docutils literal notranslate"><span class="pre">LoadLibrary()</span></code> function.  If needed, it
+is up to you to use <code class="docutils literal notranslate"><span class="pre">ctypes.util.find_library()</span></code> or any other way to
+look for the library’s filename.  This also means that
+<code class="docutils literal notranslate"><span class="pre">ffi.dlopen(None)</span></code> no longer work on Windows; try instead
+<code class="docutils literal notranslate"><span class="pre">ffi.dlopen(ctypes.util.find_library('c'))</span></code>.</p>
+<p><em>New in version 1.14:</em> <code class="docutils literal notranslate"><span class="pre">ffi.dlopen(handle)</span></code>: instead of a file path,
+you can give an already-opened library handle, as a cdata of type
+<code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code>.  Such a call converts this handle into a regular FFI object
+with the functions and global variables declared by <code class="docutils literal notranslate"><span class="pre">ffi.cdef()</span></code>.
+Useful if you have special needs (e.g. you need the GNU extension
+<code class="docutils literal notranslate"><span class="pre">dlmopen()</span></code>, which you can itself declare and call using a different
+<code class="docutils literal notranslate"><span class="pre">ffi</span></code> object).  Note that in this variant, <code class="docutils literal notranslate"><span class="pre">dlclose()</span></code> is not called
+automatically if the FFI object is garbage-collected (but you can still
+call <code class="docutils literal notranslate"><span class="pre">ffi.dlclose()</span></code> explicitly if needed).</p>
+<p><em>New in version 1.17:</em> on Windows, <code class="docutils literal notranslate"><span class="pre">ffi.dlopen(filename,</span> <span class="pre">flags=0)</span></code> now
+passes the flags to <code class="docutils literal notranslate"><span class="pre">LoadLibraryEx()</span></code>.  Moreover, if you use the
+default value of 0 but <code class="docutils literal notranslate"><span class="pre">filename</span></code> contains a slash or backslash
+character, it will instead use
+<code class="docutils literal notranslate"><span class="pre">LOAD_LIBRARY_SEARCH_DEFAULT_DIRS</span> <span class="pre">|</span> <span class="pre">LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR</span></code>.
+This ensures that dependent DLLs from the same path are also found.
+It is what ctypes does too.</p>
+</section>
+<section id="ffibuilder-set-source-preparing-out-of-line-modules">
+<span id="set-source"></span><h2><a class="toc-backref" href="#id12" role="doc-backlink">ffibuilder.set_source(): preparing out-of-line modules</a><a class="headerlink" href="#ffibuilder-set-source-preparing-out-of-line-modules" title="Link to this heading">¶</a></h2>
+<p><strong>ffibuilder.set_source(module_name, c_header_source, [**keywords…])</strong>:
+prepare the ffi for producing out-of-line an external module called
+<code class="docutils literal notranslate"><span class="pre">module_name</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ffibuilder.set_source()</span></code> by itself does not write any file, but merely
+records its arguments for later.  It can therefore be called before or
+after <code class="docutils literal notranslate"><span class="pre">ffibuilder.cdef()</span></code>.</p>
+<p>In <strong>ABI mode,</strong> you call <code class="docutils literal notranslate"><span class="pre">ffibuilder.set_source(module_name,</span> <span class="pre">None)</span></code>.  The
+argument is the name (or dotted name inside a package) of the Python
+module to generate.  In this mode, no C compiler is called.</p>
+<p>In <strong>API mode,</strong> the <code class="docutils literal notranslate"><span class="pre">c_header_source</span></code> argument is a string that
+will be pasted into the .c file generated.  Typically, it is specified as
+<code class="docutils literal notranslate"><span class="pre">r&quot;&quot;&quot;</span> <span class="pre">...multiple</span> <span class="pre">lines</span> <span class="pre">of</span> <span class="pre">C</span> <span class="pre">code...</span> <span class="pre">&quot;&quot;&quot;</span></code> (the <code class="docutils literal notranslate"><span class="pre">r</span></code> prefix allows these
+lines to contain a literal <code class="docutils literal notranslate"><span class="pre">\n</span></code>, for example).  This piece of C code
+typically contains some <code class="docutils literal notranslate"><span class="pre">#include</span></code>, but may also contain more,
+like definitions for custom “wrapper” C functions.  The goal is that
+the .c file can be generated like this:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">//</span> <span class="n">C</span> <span class="n">file</span> <span class="s2">&quot;module_name.c&quot;</span>
+<span class="c1">#include &lt;Python.h&gt;</span>
+
+<span class="o">...</span><span class="n">c_header_source</span><span class="o">...</span>
+
+<span class="o">...</span><span class="n">magic</span> <span class="n">code</span><span class="o">...</span>
+</pre></div>
+</div>
+<p>where the “magic code” is automatically generated from the <code class="docutils literal notranslate"><span class="pre">cdef()</span></code>.
+For example, if the <code class="docutils literal notranslate"><span class="pre">cdef()</span></code> contains <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">foo(int</span> <span class="pre">x);</span></code> then the
+magic code will contain logic to call the function <code class="docutils literal notranslate"><span class="pre">foo()</span></code> with an
+integer argument, itself wrapped inside some CPython or PyPy-specific
+code.</p>
+<p>The keywords arguments to <code class="docutils literal notranslate"><span class="pre">set_source()</span></code> control how the C compiler
+will be called.  They are passed directly to <a class="reference external" href="http://docs.python.org/3.11/distutils/setupscript.html#describing-extension-modules">distutils</a> or <a class="reference external" href="https://setuptools.pypa.io/">setuptools</a>
+and include at least <code class="docutils literal notranslate"><span class="pre">sources</span></code>, <code class="docutils literal notranslate"><span class="pre">include_dirs</span></code>, <code class="docutils literal notranslate"><span class="pre">define_macros</span></code>,
+<code class="docutils literal notranslate"><span class="pre">undef_macros</span></code>, <code class="docutils literal notranslate"><span class="pre">libraries</span></code>, <code class="docutils literal notranslate"><span class="pre">library_dirs</span></code>, <code class="docutils literal notranslate"><span class="pre">extra_objects</span></code>,
+<code class="docutils literal notranslate"><span class="pre">extra_compile_args</span></code> and <code class="docutils literal notranslate"><span class="pre">extra_link_args</span></code>.  You typically need at
+least <code class="docutils literal notranslate"><span class="pre">libraries=['foo']</span></code> in order to link with <code class="docutils literal notranslate"><span class="pre">libfoo.so</span></code> or
+<code class="docutils literal notranslate"><span class="pre">libfoo.so.X.Y</span></code>, or <code class="docutils literal notranslate"><span class="pre">foo.dll</span></code> on Windows.  The <code class="docutils literal notranslate"><span class="pre">sources</span></code> is a
+list of extra .c files compiled and linked together (the file
+<code class="docutils literal notranslate"><span class="pre">module_name.c</span></code> shown above is always generated and automatically added as the
+first argument to <code class="docutils literal notranslate"><span class="pre">sources</span></code>).  See the distutils documentations for
+<a class="reference external" href="https://setuptools.pypa.io/en/stable/userguide/ext_modules.html#building-extension-modules">more information about the other arguments</a>.</p>
+<p>An extra keyword argument processed internally is
+<code class="docutils literal notranslate"><span class="pre">source_extension</span></code>, defaulting to <code class="docutils literal notranslate"><span class="pre">&quot;.c&quot;</span></code>.  The file generated will
+be actually called <code class="docutils literal notranslate"><span class="pre">module_name</span> <span class="pre">+</span> <span class="pre">source_extension</span></code>.  Example for
+C++ (but note that there are still a few known issues of C-versus-C++
+compatibility):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;mymodule&quot;</span><span class="p">,</span> <span class="sa">r</span><span class="s1">&#39;&#39;&#39;</span>
+<span class="s1">extern &quot;C&quot; {</span>
+<span class="s1">    int somefunc(int somearg) { return real_cpp_func(somearg); }</span>
+<span class="s1">}</span>
+<span class="s1">&#39;&#39;&#39;</span><span class="p">,</span> <span class="n">source_extension</span><span class="o">=</span><span class="s1">&#39;.cpp&#39;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p id="pkgconfig"><strong>ffibuilder.set_source_pkgconfig(module_name, pkgconfig_libs,
+c_header_source, [**keywords…])</strong>:</p>
+<p><em>New in version 1.12.</em>  This is equivalent to <code class="docutils literal notranslate"><span class="pre">set_source()</span></code> but it
+first calls the system utility <code class="docutils literal notranslate"><span class="pre">pkg-config</span></code> with the package names
+given in the list <code class="docutils literal notranslate"><span class="pre">pkgconfig_libs</span></code>.  It collects the information
+obtained in this way and adds it to the explicitly-provided
+<code class="docutils literal notranslate"><span class="pre">**keywords</span></code> (if any).  This should probably not be used on Windows.</p>
+<p>If the <code class="docutils literal notranslate"><span class="pre">pkg-config</span></code> program is not installed or does not know about
+the requested library, the call fails with <code class="docutils literal notranslate"><span class="pre">cffi.PkgConfigError</span></code>.  If
+necessary, you can catch this error and try to call <code class="docutils literal notranslate"><span class="pre">set_source()</span></code>
+directly.  (Ideally, you should also do that if the <code class="docutils literal notranslate"><span class="pre">ffibuilder</span></code>
+instance has no method <code class="docutils literal notranslate"><span class="pre">set_source_pkgconfig()</span></code>, to support older
+versions of cffi.)</p>
+</section>
+<section id="letting-the-c-compiler-fill-the-gaps">
+<h2><a class="toc-backref" href="#id13" role="doc-backlink">Letting the C compiler fill the gaps</a><a class="headerlink" href="#letting-the-c-compiler-fill-the-gaps" title="Link to this heading">¶</a></h2>
+<p>If you are using a C compiler (“API mode”), then:</p>
+<ul class="simple">
+<li><p>functions taking or returning integer or float-point arguments can be
+misdeclared: if e.g. a function is declared by <code class="docutils literal notranslate"><span class="pre">cdef()</span></code> as taking a
+<code class="docutils literal notranslate"><span class="pre">int</span></code>, but actually takes a <code class="docutils literal notranslate"><span class="pre">long</span></code>, then the C compiler handles the
+difference.</p></li>
+<li><p>other arguments are checked: you get a compilation warning or error
+if you pass a <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">*</span></code> argument to a function expecting a <code class="docutils literal notranslate"><span class="pre">long</span> <span class="pre">*</span></code>.</p></li>
+<li><p>similarly, most other things declared in the <code class="docutils literal notranslate"><span class="pre">cdef()</span></code> are checked,
+to the best we implemented so far; mistakes give compilation
+warnings or errors.</p></li>
+</ul>
+<p>Moreover, you can use “<code class="docutils literal notranslate"><span class="pre">...</span></code>” (literally, dot-dot-dot) in the
+<code class="docutils literal notranslate"><span class="pre">cdef()</span></code> at various places, in order to ask the C compiler to fill
+in the details.  These places are:</p>
+<dl>
+<dt><code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">{</span> <span class="pre">}</span></code> or <code class="docutils literal notranslate"><span class="pre">union</span> <span class="pre">{</span> <span class="pre">}</span></code></dt><dd><p>Use “<code class="docutils literal notranslate"><span class="pre">...;</span></code>” as the last “field” to declare a partial structure.
+This means fields can be left undeclared, declared out of order, or use
+non-standard alignment.  Precisely, the field offsets, total struct size,
+and total struct alignment aren’t deduced by looking at the <code class="docutils literal notranslate"><span class="pre">cdef</span></code>.
+Instead they will be corrected by the compiler.  Note that you can only
+access fields that you declared; and you must use the correct type for
+those you declare, the compiler can’t figure it out.  Any <code class="docutils literal notranslate"><span class="pre">struct</span></code>
+declaration which doesn’t use “<code class="docutils literal notranslate"><span class="pre">...</span></code>” is assumed to be exact, but this is
+checked: you get an error if it is not correct.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">typedef</span> <span class="pre">int...</span> <span class="pre">foo_t;</span></code></dt><dd><p>Declares the type <code class="docutils literal notranslate"><span class="pre">foo_t</span></code> as an integer type
+whose exact size and signedness is not specified.  The compiler will
+figure it out.  (Note that this requires <code class="docutils literal notranslate"><span class="pre">set_source()</span></code>; it does
+not work with <code class="docutils literal notranslate"><span class="pre">verify()</span></code>.)  The <code class="docutils literal notranslate"><span class="pre">int...</span></code> can be replaced with
+<code class="docutils literal notranslate"><span class="pre">long...</span></code> or <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">long</span> <span class="pre">long...</span></code> or any other primitive
+integer type, with no effect.  The type will always map to one of
+<code class="docutils literal notranslate"><span class="pre">(u)int(8,16,32,64)_t</span></code> in Python, but in the generated C code,
+only <code class="docutils literal notranslate"><span class="pre">foo_t</span></code> is used.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">typedef</span> <span class="pre">float...</span> <span class="pre">foo_t;</span></code></dt><dd><p><em>New in version 1.3:</em> Declares <code class="docutils literal notranslate"><span class="pre">foo_t</span></code> as a-float-or-a-double; the
+compiler will figure out which it is.  <code class="docutils literal notranslate"><span class="pre">typedef</span> <span class="pre">double...</span> <span class="pre">foo_t;</span></code> has
+the same effect. Note that if the actual C type is even larger
+(<code class="docutils literal notranslate"><span class="pre">long</span> <span class="pre">double</span></code> on some platforms), then compilation will fail.
+The problem is that the Python “float” type cannot be used to store
+the extra precision.  (Use the non-dot-dot-dot syntax <code class="docutils literal notranslate"><span class="pre">typedef</span> <span class="pre">long</span>
+<span class="pre">double</span> <span class="pre">foo_t;</span></code> as usual, which returns values that are not Python
+floats at all but cdata “long double” objects.)</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">typedef</span> <span class="pre">...</span> <span class="pre">foo_t;</span></code></dt><dd><p>Declares the type
+<code class="docutils literal notranslate"><span class="pre">foo_t</span></code> as opaque.  Useful mainly for when the API takes and returns
+<code class="docutils literal notranslate"><span class="pre">foo_t</span> <span class="pre">*</span></code> without you needing to look inside the <code class="docutils literal notranslate"><span class="pre">foo_t</span></code>.  Also
+works with “<code class="docutils literal notranslate"><span class="pre">typedef</span> <span class="pre">...</span> <span class="pre">*foo_p;</span></code>” which declares the pointer type
+<code class="docutils literal notranslate"><span class="pre">foo_p</span></code> without giving a name to the opaque type itself.  Note that
+such an opaque struct has no known size, which prevents some operations
+from working (mostly like in C).  <em>You cannot use this syntax to
+declare a specific type, like an integer type!  It declares opaque
+struct-like types only.</em>  In some cases you need to say that
+<code class="docutils literal notranslate"><span class="pre">foo_t</span></code> is not opaque, but just a struct where you don’t know any
+field; then you would use “<code class="docutils literal notranslate"><span class="pre">typedef</span> <span class="pre">struct</span> <span class="pre">{</span> <span class="pre">...;</span> <span class="pre">}</span> <span class="pre">foo_t;</span></code>”.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">int</span> <span class="pre">n[...];</span></code></dt><dd><p>When used as structure fields or in global variables,
+arrays can have an unspecified length.  The
+length is completed by the C compiler.
+This is slightly different from “<code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">int</span> <span class="pre">n[];</span></code>”, because the latter
+means that the length is not known even to the C compiler, and thus
+no attempt is made to complete it.  This supports
+multidimensional arrays: “<code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">int</span> <span class="pre">n[...][...];</span></code>”.</p>
+<p><em>New in version 1.2:</em> “<code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">int</span> <span class="pre">m[][...];</span></code>”, i.e. <code class="docutils literal notranslate"><span class="pre">...</span></code> can be used
+in the innermost dimensions without being also used in the outermost
+dimension.  In the example given, the length of the <code class="docutils literal notranslate"><span class="pre">m</span></code> array is
+assumed not to be known to the C compiler, but the length of every
+item (like the sub-array <code class="docutils literal notranslate"><span class="pre">m[0]</span></code>) is always known the C compiler.
+In other words, only the outermost dimension can be specified as
+<code class="docutils literal notranslate"><span class="pre">[]</span></code>, both in C and in CFFI, but any dimension can be given as
+<code class="docutils literal notranslate"><span class="pre">[...]</span></code> in CFFI.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">enum</span> <span class="pre">foo</span> <span class="pre">{</span> <span class="pre">A,</span> <span class="pre">B,</span> <span class="pre">C,</span> <span class="pre">...</span> <span class="pre">};</span></code></dt><dd><p>If you don’t know the exact order (or values) of the declared
+constants, then declare them with a trailing “<code class="docutils literal notranslate"><span class="pre">...</span></code>”.
+The C compiler will be used to figure
+out the exact values of the constants.  An alternative syntax is
+“<code class="docutils literal notranslate"><span class="pre">enum</span> <span class="pre">foo</span> <span class="pre">{</span> <span class="pre">A=...,</span> <span class="pre">B,</span> <span class="pre">C</span> <span class="pre">};</span></code>” or even
+“<code class="docutils literal notranslate"><span class="pre">enum</span> <span class="pre">foo</span> <span class="pre">{</span> <span class="pre">A=...,</span> <span class="pre">B=...,</span> <span class="pre">C=...</span> <span class="pre">};</span></code>”.  Like
+with structs, an <code class="docutils literal notranslate"><span class="pre">enum</span></code> without “<code class="docutils literal notranslate"><span class="pre">...</span></code>” is assumed to
+be exact, and this is checked.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">#define</span> <span class="pre">FOO</span> <span class="pre">...</span></code></dt><dd><p>For integer constants and macros you can write a line in the <code class="docutils literal notranslate"><span class="pre">cdef</span></code>
+with any macro name FOO but with <code class="docutils literal notranslate"><span class="pre">...</span></code> as a value.  Provided the macro
+is defined to be an integer value, this value will be available via
+an attribute of the library object.  The
+same effect can be achieved by writing a declaration
+<code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">const</span> <span class="pre">int</span> <span class="pre">FOO;</span></code>.  The latter is more general because it
+supports other types than integer types (note: the C syntax is then
+to write the <code class="docutils literal notranslate"><span class="pre">const</span></code> together with the variable name, as in
+<code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">char</span> <span class="pre">*const</span> <span class="pre">FOO;</span></code>).</p>
+</dd>
+</dl>
+<p>Currently, it is not supported to find automatically which of the
+various integer or float types you need at which place—except in the
+following case: if such a type is explicitly named.  For an integer
+type, use <code class="docutils literal notranslate"><span class="pre">typedef</span> <span class="pre">int...</span> <span class="pre">the_type_name;</span></code>, or another type like
+<code class="docutils literal notranslate"><span class="pre">typedef</span> <span class="pre">unsigned</span> <span class="pre">long...</span> <span class="pre">the_type_name;</span></code>.  Both are equivalent and
+replaced by the real C type, which must be an integer type.
+Similarly, for floating-point types, use <code class="docutils literal notranslate"><span class="pre">typedef</span> <span class="pre">float...</span>
+<span class="pre">the_type_name;</span></code> or equivalently <code class="docutils literal notranslate"><span class="pre">typedef</span> <span class="pre">double...</span>&#160; <span class="pre">the_type_name;</span></code>.
+Note that <code class="docutils literal notranslate"><span class="pre">long</span> <span class="pre">double</span></code> cannot be detected this way.</p>
+<p>In the case of function arguments or return types, when it is a simple
+integer/float type, you can simply misdeclare it.  If you misdeclare a
+function <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">f(long)</span></code> as <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">f(int)</span></code>, it still works (but you
+have to call it with arguments that fit an int).  It works because the C
+compiler will do the casting for us.  This C-level casting of arguments
+and return types only works for regular function, and not for function
+pointer types; currently, it also does not work for variadic functions.</p>
+<p>For more complex types, you have no choice but be precise.  For example,
+you cannot misdeclare a <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">*</span></code> argument as <code class="docutils literal notranslate"><span class="pre">long</span> <span class="pre">*</span></code>, or a global
+array <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">int</span> <span class="pre">a[5];</span></code> as <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">long</span> <span class="pre">a[5];</span></code>.  CFFI considers <a class="reference internal" href="#all-types-listed-above">all types listed
+above</a> as primitive (so <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">long</span> <span class="pre">long</span> <span class="pre">a[5];</span></code> and <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">int64_t</span> <span class="pre">a[5]</span></code> are
+different declarations).  The reason for that is detailed in <a class="reference external" href="https://foss.heptapod.net/pypy/cffi/-/issues/265#note_50393">a comment
+about an issue.</a></p>
+</section>
+<section id="ffibuilder-compile-etc-compiling-out-of-line-modules">
+<h2><a class="toc-backref" href="#id14" role="doc-backlink">ffibuilder.compile() etc.: compiling out-of-line modules</a><a class="headerlink" href="#ffibuilder-compile-etc-compiling-out-of-line-modules" title="Link to this heading">¶</a></h2>
+<p>You can use one of the following functions to actually generate the
+.py or .c file prepared with <code class="docutils literal notranslate"><span class="pre">ffibuilder.set_source()</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ffibuilder.cdef()</span></code>.</p>
+<p>Note that these function won’t overwrite a .py/.c file with exactly
+the same content, to preserve the mtime.  In some cases where you need
+the mtime to be updated anyway, delete the file before calling the
+functions.</p>
+<p><em>New in version 1.8:</em> the C code produced by <code class="docutils literal notranslate"><span class="pre">emit_c_code()</span></code> or
+<code class="docutils literal notranslate"><span class="pre">compile()</span></code> contains <code class="docutils literal notranslate"><span class="pre">#define</span> <span class="pre">Py_LIMITED_API</span></code>.  This means that on
+CPython &gt;= 3.2, compiling this source produces a binary .so/.dll that
+should work for any version of CPython &gt;= 3.2 (as opposed to only for
+the same version of CPython x.y).  However, the standard <code class="docutils literal notranslate"><span class="pre">distutils</span></code>
+package will still produce a file called e.g.
+<code class="docutils literal notranslate"><span class="pre">NAME.cpython-35m-x86_64-linux-gnu.so</span></code>.  You can manually rename it to
+<code class="docutils literal notranslate"><span class="pre">NAME.abi3.so</span></code>, or use setuptools version 26 or later.  Also, note
+that compiling with a debug version of Python will not actually define
+<code class="docutils literal notranslate"><span class="pre">Py_LIMITED_API</span></code>, as doing so makes <code class="docutils literal notranslate"><span class="pre">Python.h</span></code> unhappy.</p>
+<p><em>New in version 1.12:</em> <code class="docutils literal notranslate"><span class="pre">Py_LIMITED_API</span></code> is now defined on Windows too.
+If you use <code class="docutils literal notranslate"><span class="pre">virtualenv</span></code>, you need a recent version of it: versions
+older than 16.0.0 forgot to copy <code class="docutils literal notranslate"><span class="pre">python3.dll</span></code> into the virtual
+environment.  In case upgrading <code class="docutils literal notranslate"><span class="pre">virtualenv</span></code> is a real problem, you
+can manually edit the C code to remove the first line <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">define</span>
+<span class="pre">Py_LIMITED_API</span></code>.</p>
+<p><strong>ffibuilder.compile(tmpdir=’.’, verbose=False, debug=None):</strong>
+explicitly generate the .py or .c file,
+and (if .c) compile it.  The output file is (or are) put in the
+directory given by <code class="docutils literal notranslate"><span class="pre">tmpdir</span></code>.  In the examples given here, we use
+<code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">__name__</span> <span class="pre">==</span> <span class="pre">&quot;__main__&quot;:</span> <span class="pre">ffibuilder.compile()</span></code> in the build scripts—if
+they are directly executed, this makes them rebuild the .py/.c file in
+the current directory.  (Note: if a package is specified in the call
+to <code class="docutils literal notranslate"><span class="pre">set_source()</span></code>, then a corresponding subdirectory of the <code class="docutils literal notranslate"><span class="pre">tmpdir</span></code>
+is used.)</p>
+<p><em>New in version 1.4:</em> <code class="docutils literal notranslate"><span class="pre">verbose</span></code> argument.  If True, it prints the
+usual distutils output, including the command lines that call the
+compiler.  (This parameter might be changed to True by default in a
+future release.)</p>
+<p><em>New in version 1.8.1:</em> <code class="docutils literal notranslate"><span class="pre">debug</span></code> argument.  If set to a bool, it
+controls whether the C code is compiled in debug mode or not.  The
+default None means to use the host Python’s <code class="docutils literal notranslate"><span class="pre">sys.flags.debug</span></code>.
+Starting with version 1.8.1, if you are running a debug-mode Python, the
+C code is thus compiled in debug mode by default (note that it is anyway
+necessary to do so on Windows).</p>
+<p><strong>ffibuilder.emit_python_code(filename):</strong> generate the given .py file (same
+as <code class="docutils literal notranslate"><span class="pre">ffibuilder.compile()</span></code> for ABI mode, with an explicitly-named file to
+write).  If you choose, you can include this .py file pre-packaged in
+your own distributions: it is identical for any Python version (2 or
+3).</p>
+<p><em>New in version 1.17.1:</em> <code class="docutils literal notranslate"><span class="pre">filename</span></code> can instead be a file-like object
+(such as a StringIO instance). The generated code will be written to this
+file-like object. However, if an error arises during generation, partial
+code may be written; it is the caller’s responsibility to clean up
+if this occurs.</p>
+<p><strong>ffibuilder.emit_c_code(filename):</strong> generate the given .c file (for API
+mode) without compiling it.  Can be used if you have some other method
+to compile it, e.g. if you want to integrate with some larger build
+system that will compile this file for you.  You can also distribute
+the .c file: unless the build script you used depends on the OS or
+platform, the .c file itself is generic (it would be exactly the same
+if produced on a different OS, with a different version of CPython, or
+with PyPy; it is done with generating the appropriate <code class="docutils literal notranslate"><span class="pre">#ifdef</span></code>).</p>
+<p><em>New in version 1.17.1:</em> <code class="docutils literal notranslate"><span class="pre">filename</span></code> can instead be a file-like object
+(such as a StringIO instance). The generated code will be written to this
+file-like object. However, if an error arises during generation, partial
+code may be written; it is the caller’s responsibility to clean up
+if this occurs.</p>
+<p><strong>ffibuilder.distutils_extension(tmpdir=’build’, verbose=True):</strong> for
+distutils-based <code class="docutils literal notranslate"><span class="pre">setup.py</span></code> files.  Calling this creates the .c file
+if needed in the given <code class="docutils literal notranslate"><span class="pre">tmpdir</span></code>, and returns a
+<code class="docutils literal notranslate"><span class="pre">distutils.core.Extension</span></code> instance.</p>
+<p>For Setuptools, you use instead the line
+<code class="docutils literal notranslate"><span class="pre">cffi_modules=[&quot;path/to/foo_build.py:ffibuilder&quot;]</span></code> in <code class="docutils literal notranslate"><span class="pre">setup.py</span></code>.  This
+line asks Setuptools to import and use a helper provided by CFFI,
+which in turn executes the file <code class="docutils literal notranslate"><span class="pre">path/to/foo_build.py</span></code> (as with
+<code class="docutils literal notranslate"><span class="pre">execfile()</span></code>) and looks up its global variable called <code class="docutils literal notranslate"><span class="pre">ffibuilder</span></code>.  You
+can also say <code class="docutils literal notranslate"><span class="pre">cffi_modules=[&quot;path/to/foo_build.py:maker&quot;]</span></code>, where
+<code class="docutils literal notranslate"><span class="pre">maker</span></code> names a global function; it is called with no argument and
+is supposed to return a <code class="docutils literal notranslate"><span class="pre">FFI</span></code> object.</p>
+</section>
+<section id="ffi-ffibuilder-include-combining-multiple-cffi-interfaces">
+<h2><a class="toc-backref" href="#id15" role="doc-backlink">ffi/ffibuilder.include(): combining multiple CFFI interfaces</a><a class="headerlink" href="#ffi-ffibuilder-include-combining-multiple-cffi-interfaces" title="Link to this heading">¶</a></h2>
+<p><strong>ffi/ffibuilder.include(other_ffi)</strong>: includes the typedefs, structs, unions,
+enums and constants defined in another FFI instance.  This is meant
+for large projects where one CFFI-based interface depends on some
+types declared in a different CFFI-based interface.</p>
+<p><em>Note that you should only use one ffi object per library; the intended
+usage of ffi.include() is if you want to interface with several
+inter-dependent libraries.</em>  For only one library, make one <code class="docutils literal notranslate"><span class="pre">ffi</span></code>
+object.  (You can write several <code class="docutils literal notranslate"><span class="pre">cdef()</span></code> calls over the same <code class="docutils literal notranslate"><span class="pre">ffi</span></code>
+from several Python files, if one file would be too large.)</p>
+<p>For out-of-line modules, the <code class="docutils literal notranslate"><span class="pre">ffibuilder.include(other_ffibuilder)</span></code>
+line should
+occur in the build script, and the <code class="docutils literal notranslate"><span class="pre">other_ffibuilder</span></code> argument should be
+another FFI instance that comes from another build script.  When the two build
+scripts are turned into generated files, say <code class="docutils literal notranslate"><span class="pre">_ffi.so</span></code> and
+<code class="docutils literal notranslate"><span class="pre">_other_ffi.so</span></code>, then importing <code class="docutils literal notranslate"><span class="pre">_ffi.so</span></code> will internally cause
+<code class="docutils literal notranslate"><span class="pre">_other_ffi.so</span></code> to be imported.  At that point, the real
+declarations from <code class="docutils literal notranslate"><span class="pre">_other_ffi.so</span></code> are combined with the real
+declarations from <code class="docutils literal notranslate"><span class="pre">_ffi.so</span></code>.</p>
+<p>The usage of <code class="docutils literal notranslate"><span class="pre">ffi.include()</span></code> is the cdef-level equivalent of a
+<code class="docutils literal notranslate"><span class="pre">#include</span></code> in C, where a part of the program might include types and
+functions defined in another part for its own usage.  You can see on
+the <code class="docutils literal notranslate"><span class="pre">ffi</span></code> object (and associated <code class="docutils literal notranslate"><span class="pre">lib</span></code> objects on the <em>including</em>
+side) the types and constants declared on the included side.  In API
+mode, you can also see the functions and global variables directly.
+In ABI mode, these must be accessed via the original <code class="docutils literal notranslate"><span class="pre">other_lib</span></code>
+object returned by the <code class="docutils literal notranslate"><span class="pre">dlopen()</span></code> method on <code class="docutils literal notranslate"><span class="pre">other_ffi</span></code>.</p>
+</section>
+<section id="ffi-cdef-limitations">
+<h2><a class="toc-backref" href="#id16" role="doc-backlink">ffi.cdef() limitations</a><a class="headerlink" href="#ffi-cdef-limitations" title="Link to this heading">¶</a></h2>
+<p>All of the ANSI C <em>declarations</em> should be supported in <code class="docutils literal notranslate"><span class="pre">cdef()</span></code>,
+and some of C99.  (This excludes any <code class="docutils literal notranslate"><span class="pre">#include</span></code> or <code class="docutils literal notranslate"><span class="pre">#ifdef</span></code>.)
+Known missing features that are either in C99, or are GCC or MSVC
+extensions:</p>
+<ul class="simple">
+<li><p>Any <code class="docutils literal notranslate"><span class="pre">__attribute__</span></code> or <code class="docutils literal notranslate"><span class="pre">#pragma</span> <span class="pre">pack(n)</span></code></p></li>
+<li><p>Additional types: special-size floating and fixed
+point types, vector types, and so on.</p></li>
+<li><p>The C99 types <code class="docutils literal notranslate"><span class="pre">float</span> <span class="pre">_Complex</span></code> and <code class="docutils literal notranslate"><span class="pre">double</span> <span class="pre">_Complex</span></code> are supported
+by cffi since version 1.11, but not libffi: you cannot call C
+functions with complex arguments or return value, except if they are
+directly API-mode functions.  The type <code class="docutils literal notranslate"><span class="pre">long</span> <span class="pre">double</span> <span class="pre">_Complex</span></code> is not
+supported at all (declare and use it as if it were an array of two
+<code class="docutils literal notranslate"><span class="pre">long</span> <span class="pre">double</span></code>, and write wrapper functions in C with set_source()).</p></li>
+<li><dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">__restrict__</span></code> or <code class="docutils literal notranslate"><span class="pre">__restrict</span></code> are extensions of, respectively,</dt><dd><p>GCC and MSVC.  They are not recognized.  But <code class="docutils literal notranslate"><span class="pre">restrict</span></code> is a C
+keyword and is accepted (and ignored).</p>
+</dd>
+</dl>
+</li>
+</ul>
+<p>Note that declarations like <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">field[];</span></code> in
+structures are interpreted as variable-length structures.  Declarations
+like <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">field[...];</span></code> on the other hand are arrays whose length is
+going to be completed by the compiler.  You can use <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">field[];</span></code>
+for array fields that are not, in fact, variable-length; it works too,
+but in this case, as CFFI
+believes it cannot ask the C compiler for the length of the array, you
+get reduced safety checks: for example, you risk overwriting the
+following fields by passing too many array items in the constructor.</p>
+<p><em>New in version 1.2:</em>
+Thread-local variables (<code class="docutils literal notranslate"><span class="pre">__thread</span></code>) can be accessed, as well as
+variables defined as dynamic macros (<code class="docutils literal notranslate"><span class="pre">#define</span> <span class="pre">myvar</span>&#160; <span class="pre">(*fetchme())</span></code>).
+Before version 1.2, you need to write getter/setter functions.</p>
+<p>Note that if you declare a variable in <code class="docutils literal notranslate"><span class="pre">cdef()</span></code> without using
+<code class="docutils literal notranslate"><span class="pre">const</span></code>, CFFI assumes it is a read-write variable and generates two
+pieces of code, one to read it and one to write it.  If the variable
+cannot in fact be written to in C code, for one reason or another, it
+will not compile.  In this case, you can declare it as a constant: for
+example, instead of <code class="docutils literal notranslate"><span class="pre">foo_t</span> <span class="pre">*myglob;</span></code> you would use <code class="docutils literal notranslate"><span class="pre">foo_t</span> <span class="pre">*const</span>
+<span class="pre">myglob;</span></code>.  Note also that <code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">foo_t</span> <span class="pre">*myglob;</span></code>  is a <em>variable;</em> it
+contains a variable pointer to a constant <code class="docutils literal notranslate"><span class="pre">foo_t</span></code>.</p>
+</section>
+<section id="debugging-dlopen-ed-c-libraries">
+<h2><a class="toc-backref" href="#id17" role="doc-backlink">Debugging dlopen’ed C libraries</a><a class="headerlink" href="#debugging-dlopen-ed-c-libraries" title="Link to this heading">¶</a></h2>
+<p>A few C libraries are actually hard to use correctly in a <code class="docutils literal notranslate"><span class="pre">dlopen()</span></code>
+setting.  This is because most C libraries are intended for, and tested
+with, a situation where they are <em>linked</em> with another program, using
+either static linking or dynamic linking — but from a program written
+in C, at start-up, using the linker’s capabilities instead of
+<code class="docutils literal notranslate"><span class="pre">dlopen()</span></code>.</p>
+<p>This can occasionally create issues.  You would have the same issues in
+another setting than CFFI, like with <code class="docutils literal notranslate"><span class="pre">ctypes</span></code> or even plain C code that
+calls <code class="docutils literal notranslate"><span class="pre">dlopen()</span></code>.  This section contains a few generally useful
+environment variables (on Linux) that can help when debugging these
+issues.</p>
+<p><strong>export LD_TRACE_LOADED_OBJECTS=all</strong></p>
+<blockquote>
+<div><p>provides a lot of information, sometimes too much depending on the
+setting.  Output verbose debugging information about the dynamic
+linker. If set to <code class="docutils literal notranslate"><span class="pre">all</span></code> prints all debugging information it has, if
+set to <code class="docutils literal notranslate"><span class="pre">help</span></code> prints a help message about which categories can be
+specified in this environment variable</p>
+</div></blockquote>
+<p><strong>export LD_VERBOSE=1</strong></p>
+<blockquote>
+<div><p>(glibc since 2.1) If set to a nonempty string, output symbol
+versioning information about the program if querying information
+about the program (i.e., either <code class="docutils literal notranslate"><span class="pre">LD_TRACE_LOADED_OBJECTS</span></code> has been set,
+or <code class="docutils literal notranslate"><span class="pre">--list</span></code> or <code class="docutils literal notranslate"><span class="pre">--verify</span></code> options have been given to the dynamic
+linker).</p>
+</div></blockquote>
+<p><strong>export LD_WARN=1</strong></p>
+<blockquote>
+<div><p>(ELF only)(glibc since 2.1.3) If set to a nonempty string, warn
+about unresolved symbols.</p>
+</div></blockquote>
+</section>
+<section id="ffi-verify-in-line-api-mode">
+<h2><a class="toc-backref" href="#id18" role="doc-backlink">ffi.verify(): in-line API-mode</a><a class="headerlink" href="#ffi-verify-in-line-api-mode" title="Link to this heading">¶</a></h2>
+<p><strong>ffi.verify()</strong> is supported for backward compatibility, but is
+deprecated.  <code class="docutils literal notranslate"><span class="pre">ffi.verify(c_header_source,</span> <span class="pre">tmpdir=..,</span> <span class="pre">ext_package=..,</span>
+<span class="pre">modulename=..,</span> <span class="pre">flags=..,</span> <span class="pre">**kwargs)</span></code> makes and compiles a C file from
+the <code class="docutils literal notranslate"><span class="pre">ffi.cdef()</span></code>, like <code class="docutils literal notranslate"><span class="pre">ffi.set_source()</span></code> in API mode, and then
+immediately loads and returns the dynamic library object.  Some
+non-trivial logic is used to decide if the dynamic library must be
+recompiled or not; see below for ways to control it.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">c_header_source</span></code> and the extra keyword arguments have the
+same meaning as in <code class="docutils literal notranslate"><span class="pre">ffi.set_source()</span></code>.</p>
+<p>One remaining use case for <code class="docutils literal notranslate"><span class="pre">ffi.verify()</span></code> would be the following
+hack to find explicitly the size of any type, in bytes, and have it
+available in Python immediately (e.g. because it is needed in order to
+write the rest of the build script):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ffi</span> <span class="o">=</span> <span class="n">cffi</span><span class="o">.</span><span class="n">FFI</span><span class="p">()</span>
+<span class="n">ffi</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;const int mysize;&quot;</span><span class="p">)</span>
+<span class="n">lib</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="s2">&quot;const int mysize = sizeof(THE_TYPE);&quot;</span><span class="p">)</span>
+<span class="nb">print</span> <span class="n">lib</span><span class="o">.</span><span class="n">mysize</span>
+</pre></div>
+</div>
+<p>Extra arguments to <code class="docutils literal notranslate"><span class="pre">ffi.verify()</span></code>:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">tmpdir</span></code> controls where the C
+files are created and compiled. Unless the <code class="docutils literal notranslate"><span class="pre">CFFI_TMPDIR</span></code> environment
+variable is set, the default is
+<code class="docutils literal notranslate"><span class="pre">directory_containing_the_py_file/__pycache__</span></code> using the
+directory name of the .py file that contains the actual call to
+<code class="docutils literal notranslate"><span class="pre">ffi.verify()</span></code>.  (This is a bit of a hack but is generally
+consistent with the location of the .pyc files for your library.
+The name <code class="docutils literal notranslate"><span class="pre">__pycache__</span></code> itself comes from Python 3.)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ext_package</span></code> controls in which package the
+compiled extension module should be looked from.  This is
+only useful after distributing ffi.verify()-based modules.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">tag</span></code> argument gives an extra string inserted in the
+middle of the extension module’s name: <code class="docutils literal notranslate"><span class="pre">_cffi_&lt;tag&gt;_&lt;hash&gt;</span></code>.
+Useful to give a bit more context, e.g. when debugging.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">modulename</span></code> argument can be used to force a specific module
+name, overriding the name <code class="docutils literal notranslate"><span class="pre">_cffi_&lt;tag&gt;_&lt;hash&gt;</span></code>.  Use with care,
+e.g. if you are passing variable information to <code class="docutils literal notranslate"><span class="pre">verify()</span></code> but
+still want the module name to be always the same (e.g. absolute
+paths to local files).  In this case, no hash is computed and if
+the module name already exists it will be reused without further
+check.  Be sure to have other means of clearing the <code class="docutils literal notranslate"><span class="pre">tmpdir</span></code>
+whenever you change your sources.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">source_extension</span></code> has the same meaning as in <code class="docutils literal notranslate"><span class="pre">ffibuilder.set_source()</span></code>.</p></li>
+<li><p>The optional <code class="docutils literal notranslate"><span class="pre">flags</span></code> argument (ignored on Windows) defaults to
+<code class="docutils literal notranslate"><span class="pre">ffi.RTLD_NOW</span></code>; see <code class="docutils literal notranslate"><span class="pre">man</span> <span class="pre">dlopen</span></code>.  (With
+<code class="docutils literal notranslate"><span class="pre">ffibuilder.set_source()</span></code>, you would use <code class="docutils literal notranslate"><span class="pre">sys.setdlopenflags()</span></code>.)</p></li>
+<li><p>The optional <code class="docutils literal notranslate"><span class="pre">relative_to</span></code> argument is useful if you need to list
+local files passed to the C compiler:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ext</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="o">...</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;foo.c&#39;</span><span class="p">],</span> <span class="n">relative_to</span><span class="o">=</span><span class="vm">__file__</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The line above is roughly the same as:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ext</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="o">...</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;/path/to/this/file/foo.c&#39;</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>except that the default name of the produced library is built from
+the CRC checkum of the argument <code class="docutils literal notranslate"><span class="pre">sources</span></code>, as well as most other
+arguments you give to <code class="docutils literal notranslate"><span class="pre">ffi.verify()</span></code> – but not <code class="docutils literal notranslate"><span class="pre">relative_to</span></code>.
+So if you used the second line, it would stop finding the
+already-compiled library after your project is installed, because
+the <code class="docutils literal notranslate"><span class="pre">'/path/to/this/file'</span></code> suddenly changed.  The first line does
+not have this problem.</p>
+</li>
+</ul>
+<p>Note that during development, every time you change the C sources that
+you pass to <code class="docutils literal notranslate"><span class="pre">cdef()</span></code> or <code class="docutils literal notranslate"><span class="pre">verify()</span></code>, then the latter will create a
+new module file name, based on two CRC32 hashes computed from these
+strings.  This creates more and more files in the <code class="docutils literal notranslate"><span class="pre">__pycache__</span></code>
+directory.  It is recommended that you clean it up from time to time.
+A nice way to do that is to add, in your test suite, a call to
+<code class="docutils literal notranslate"><span class="pre">cffi.verifier.cleanup_tmpdir()</span></code>.  Alternatively, you can manually
+remove the whole <code class="docutils literal notranslate"><span class="pre">__pycache__</span></code> directory.</p>
+<p>An alternative cache directory can be given as the <code class="docutils literal notranslate"><span class="pre">tmpdir</span></code> argument
+to <code class="docutils literal notranslate"><span class="pre">verify()</span></code>, via the environment variable <code class="docutils literal notranslate"><span class="pre">CFFI_TMPDIR</span></code>, or by
+calling <code class="docutils literal notranslate"><span class="pre">cffi.verifier.set_tmpdir(path)</span></code> prior to calling
+<code class="docutils literal notranslate"><span class="pre">verify</span></code>.</p>
+</section>
+<section id="upgrading-from-cffi-0-9-to-cffi-1-0">
+<h2><a class="toc-backref" href="#id19" role="doc-backlink">Upgrading from CFFI 0.9 to CFFI 1.0</a><a class="headerlink" href="#upgrading-from-cffi-0-9-to-cffi-1-0" title="Link to this heading">¶</a></h2>
+<p>CFFI 1.0 is backward-compatible, but it is still a good idea to
+consider moving to the out-of-line approach new in 1.0.  Here are the
+steps.</p>
+<p><strong>ABI mode</strong> if your CFFI project uses <code class="docutils literal notranslate"><span class="pre">ffi.dlopen()</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">cffi</span>
+
+<span class="n">ffi</span> <span class="o">=</span> <span class="n">cffi</span><span class="o">.</span><span class="n">FFI</span><span class="p">()</span>
+<span class="n">ffi</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;stuff&quot;</span><span class="p">)</span>
+<span class="n">lib</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">dlopen</span><span class="p">(</span><span class="s2">&quot;libpath&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>and <em>if</em> the “stuff” part is big enough that import time is a concern,
+then rewrite it as described in <a class="reference internal" href="#out-of-line-abi">the out-of-line but still ABI mode</a>
+above.  Optionally, see also the <a class="reference internal" href="#distutils-setuptools">setuptools integration</a> paragraph.</p>
+<p><strong>API mode</strong> if your CFFI project uses <code class="docutils literal notranslate"><span class="pre">ffi.verify()</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">cffi</span>
+
+<span class="n">ffi</span> <span class="o">=</span> <span class="n">cffi</span><span class="o">.</span><span class="n">FFI</span><span class="p">()</span>
+<span class="n">ffi</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;stuff&quot;</span><span class="p">)</span>
+<span class="n">lib</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="s2">&quot;real C code&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>then you should really rewrite it as described in <a class="reference internal" href="#out-of-line-api">the out-of-line,
+API mode</a> above.  It avoids a number of issues that have caused
+<code class="docutils literal notranslate"><span class="pre">ffi.verify()</span></code> to grow a number of extra arguments over time.  Then
+see the <a class="reference internal" href="#distutils-setuptools">distutils or setuptools</a> paragraph.  Also, remember to
+remove the <code class="docutils literal notranslate"><span class="pre">ext_package=&quot;..&quot;</span></code> from your <code class="docutils literal notranslate"><span class="pre">setup.py</span></code>, which was
+sometimes needed with <code class="docutils literal notranslate"><span class="pre">verify()</span></code> but is just creating confusion with
+<code class="docutils literal notranslate"><span class="pre">set_source()</span></code>.</p>
+<p>The following example should work both with old (pre-1.0) and new
+versions of CFFI—supporting both is important to run on old
+versions of PyPy (CFFI 1.0 does not work in PyPy &lt; 2.6):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># in a separate file &quot;package/foo_build.py&quot;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">cffi</span>
+
+<span class="n">ffi</span> <span class="o">=</span> <span class="n">cffi</span><span class="o">.</span><span class="n">FFI</span><span class="p">()</span>
+<span class="n">C_HEADER_SRC</span> <span class="o">=</span> <span class="sa">r</span><span class="s1">&#39;&#39;&#39;</span>
+<span class="s1">    #include &quot;somelib.h&quot;</span>
+<span class="s1">&#39;&#39;&#39;</span>
+<span class="n">C_KEYWORDS</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">libraries</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;somelib&#39;</span><span class="p">])</span>
+
+<span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">ffi</span><span class="p">,</span> <span class="s1">&#39;set_source&#39;</span><span class="p">):</span>
+    <span class="n">ffi</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;package._foo&quot;</span><span class="p">,</span> <span class="n">C_HEADER_SRC</span><span class="p">,</span> <span class="o">**</span><span class="n">C_KEYWORDS</span><span class="p">)</span>
+
+<span class="n">ffi</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s1">&#39;&#39;&#39;</span>
+<span class="s1">    int foo(int);</span>
+<span class="s1">&#39;&#39;&#39;</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">ffi</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>And in the main program:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">try</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">package._foo</span><span class="w"> </span><span class="kn">import</span> <span class="n">ffi</span><span class="p">,</span> <span class="n">lib</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">package.foo_build</span><span class="w"> </span><span class="kn">import</span> <span class="n">ffi</span><span class="p">,</span> <span class="n">C_HEADER_SRC</span><span class="p">,</span> <span class="n">C_KEYWORDS</span>
+    <span class="n">lib</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">C_HEADER_SRC</span><span class="p">,</span> <span class="o">**</span><span class="n">C_KEYWORDS</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>(FWIW, this latest trick can be used more generally to allow the
+import to “work” even if the <code class="docutils literal notranslate"><span class="pre">_foo</span></code> module was not generated.)</p>
+<p>Writing a <code class="docutils literal notranslate"><span class="pre">setup.py</span></code> script that works both with CFFI 0.9 and 1.0
+requires explicitly checking the version of CFFI that we can have—it
+is hard-coded as a built-in module in PyPy:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="s1">&#39;_cffi_backend&#39;</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">builtin_module_names</span><span class="p">:</span>   <span class="c1"># PyPy</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">_cffi_backend</span>
+    <span class="n">requires_cffi</span> <span class="o">=</span> <span class="s2">&quot;cffi==&quot;</span> <span class="o">+</span> <span class="n">_cffi_backend</span><span class="o">.</span><span class="n">__version__</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">requires_cffi</span> <span class="o">=</span> <span class="s2">&quot;cffi&gt;=1.0.0&quot;</span>
+</pre></div>
+</div>
+<p>Then we use the <code class="docutils literal notranslate"><span class="pre">requires_cffi</span></code> variable to give different arguments to
+<code class="docutils literal notranslate"><span class="pre">setup()</span></code> as needed, e.g.:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">if</span> <span class="n">requires_cffi</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;cffi==0.&quot;</span><span class="p">):</span>
+    <span class="c1"># backward compatibility: we have &quot;cffi==0.*&quot;</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">package.foo_build</span><span class="w"> </span><span class="kn">import</span> <span class="n">ffi</span>
+    <span class="n">extra_args</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
+        <span class="n">ext_modules</span><span class="o">=</span><span class="p">[</span><span class="n">ffi</span><span class="o">.</span><span class="n">verifier</span><span class="o">.</span><span class="n">get_extension</span><span class="p">()],</span>
+        <span class="n">ext_package</span><span class="o">=</span><span class="s2">&quot;...&quot;</span><span class="p">,</span>    <span class="c1"># if needed</span>
+    <span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">extra_args</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
+        <span class="n">setup_requires</span><span class="o">=</span><span class="p">[</span><span class="n">requires_cffi</span><span class="p">],</span>
+        <span class="n">cffi_modules</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;package/foo_build.py:ffi&#39;</span><span class="p">],</span>
+    <span class="p">)</span>
+<span class="n">setup</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=...</span><span class="p">,</span>
+    <span class="o">...</span><span class="p">,</span>
+    <span class="n">install_requires</span><span class="o">=</span><span class="p">[</span><span class="n">requires_cffi</span><span class="p">],</span>
+    <span class="o">**</span><span class="n">extra_args</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">CFFI</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="goals.html">Goals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="goals.html#comments-and-bugs">Comments and bugs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="whatsnew.html">What’s New</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation and Status</a></li>
+<li class="toctree-l1"><a class="reference internal" href="overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="using.html">Using the ffi/lib objects</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ref.html">CFFI Reference</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Preparing and Distributing modules</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#ffi-ffibuilder-cdef-declaring-types-and-functions">ffi/ffibuilder.cdef(): declaring types and functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#ffi-dlopen-loading-libraries-in-abi-mode">ffi.dlopen(): loading libraries in ABI mode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#ffibuilder-set-source-preparing-out-of-line-modules">ffibuilder.set_source(): preparing out-of-line modules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#letting-the-c-compiler-fill-the-gaps">Letting the C compiler fill the gaps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#ffibuilder-compile-etc-compiling-out-of-line-modules">ffibuilder.compile() etc.: compiling out-of-line modules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#ffi-ffibuilder-include-combining-multiple-cffi-interfaces">ffi/ffibuilder.include(): combining multiple CFFI interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#ffi-cdef-limitations">ffi.cdef() limitations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#debugging-dlopen-ed-c-libraries">Debugging dlopen’ed C libraries</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#ffi-verify-in-line-api-mode">ffi.verify(): in-line API-mode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#upgrading-from-cffi-0-9-to-cffi-1-0">Upgrading from CFFI 0.9 to CFFI 1.0</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="embedding.html">Using CFFI for embedding</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="ref.html" title="previous chapter">CFFI Reference</a></li>
+      <li>Next: <a href="embedding.html" title="next chapter">Using CFFI for embedding</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2012-2018, Armin Rigo, Maciej Fijalkowski.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.1.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/cdef.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

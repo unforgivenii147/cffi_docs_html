@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Using the ffi/lib objects &#8212; CFFI 1.17.1 documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=3707c40e"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="CFFI Reference" href="ref.html" />
+    <link rel="prev" title="Overview" href="overview.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="using-the-ffi-lib-objects">
+<h1><a class="toc-backref" href="#id15" role="doc-backlink">Using the ffi/lib objects</a><a class="headerlink" href="#using-the-ffi-lib-objects" title="Link to this heading">¶</a></h1>
+<nav class="contents" id="contents">
+<p class="topic-title">Contents</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#using-the-ffi-lib-objects" id="id15">Using the ffi/lib objects</a></p>
+<ul>
+<li><p><a class="reference internal" href="#working-with-pointers-structures-and-arrays" id="id16">Working with pointers, structures and arrays</a></p></li>
+<li><p><a class="reference internal" href="#python-3-support" id="id17">Python 3 support</a></p></li>
+<li><p><a class="reference internal" href="#an-example-of-calling-a-main-like-thing" id="id18">An example of calling a main-like thing</a></p></li>
+<li><p><a class="reference internal" href="#function-calls" id="id19">Function calls</a></p></li>
+<li><p><a class="reference internal" href="#variadic-function-calls" id="id20">Variadic function calls</a></p></li>
+<li><p><a class="reference internal" href="#memory-pressure-pypy" id="id21">Memory pressure (PyPy)</a></p></li>
+<li><p><a class="reference internal" href="#extern-python-new-style-callbacks" id="id22">Extern “Python” (new-style callbacks)</a></p>
+<ul>
+<li><p><a class="reference internal" href="#extern-python-and-void-arguments" id="id23">Extern “Python” and <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code> arguments</a></p></li>
+<li><p><a class="reference internal" href="#extern-python-accessed-from-c-directly" id="id24">Extern “Python” accessed from C directly</a></p></li>
+<li><p><a class="reference internal" href="#extern-python-c" id="id25">Extern “Python+C”</a></p></li>
+<li><p><a class="reference internal" href="#extern-python-reference" id="id26">Extern “Python”: reference</a></p></li>
+</ul>
+</li>
+<li><p><a class="reference internal" href="#callbacks-old-style" id="id27">Callbacks (old style)</a></p></li>
+<li><p><a class="reference internal" href="#windows-calling-conventions" id="id28">Windows: calling conventions</a></p></li>
+<li><p><a class="reference internal" href="#ffi-interface" id="id29">FFI Interface</a></p></li>
+</ul>
+</li>
+</ul>
+</nav>
+<p>Keep this page under your pillow.</p>
+<section id="working-with-pointers-structures-and-arrays">
+<span id="working"></span><h2><a class="toc-backref" href="#id16" role="doc-backlink">Working with pointers, structures and arrays</a><a class="headerlink" href="#working-with-pointers-structures-and-arrays" title="Link to this heading">¶</a></h2>
+<p>The C code’s integers and floating-point values are mapped to Python’s
+regular <code class="docutils literal notranslate"><span class="pre">int</span></code>, <code class="docutils literal notranslate"><span class="pre">long</span></code> and <code class="docutils literal notranslate"><span class="pre">float</span></code>.  Moreover, the C type <code class="docutils literal notranslate"><span class="pre">char</span></code>
+corresponds to single-character strings in Python.  (If you want it to
+map to small integers, use either <code class="docutils literal notranslate"><span class="pre">signed</span> <span class="pre">char</span></code> or <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">char</span></code>.)</p>
+<p>Similarly, the C type <code class="docutils literal notranslate"><span class="pre">wchar_t</span></code> corresponds to single-character
+unicode strings.  Note that in some situations (a narrow Python build
+with an underlying 4-bytes wchar_t type), a single wchar_t character
+may correspond to a pair of surrogates, which is represented as a
+unicode string of length 2.  If you need to convert such a 2-chars
+unicode string to an integer, <code class="docutils literal notranslate"><span class="pre">ord(x)</span></code> does not work; use instead
+<code class="docutils literal notranslate"><span class="pre">int(ffi.cast('wchar_t',</span> <span class="pre">x))</span></code>.</p>
+<p><em>New in version 1.11:</em> in addition to <code class="docutils literal notranslate"><span class="pre">wchar_t</span></code>, the C types
+<code class="docutils literal notranslate"><span class="pre">char16_t</span></code> and <code class="docutils literal notranslate"><span class="pre">char32_t</span></code> work the same but with a known fixed size.
+In previous versions, this could be achieved using <code class="docutils literal notranslate"><span class="pre">uint16_t</span></code> and
+<code class="docutils literal notranslate"><span class="pre">int32_t</span></code> but without automatic conversion to Python unicodes.</p>
+<p>Pointers, structures and arrays are more complex: they don’t have an
+obvious Python equivalent.  Thus, they correspond to objects of type
+<code class="docutils literal notranslate"><span class="pre">cdata</span></code>, which are printed for example as
+<code class="docutils literal notranslate"><span class="pre">&lt;cdata</span> <span class="pre">'struct</span> <span class="pre">foo_s</span> <span class="pre">*'</span> <span class="pre">0xa3290d8&gt;</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ffi.new(ctype,</span> <span class="pre">[initializer])</span></code>: this function builds and returns a
+new cdata object of the given <code class="docutils literal notranslate"><span class="pre">ctype</span></code>.  The ctype is usually some
+constant string describing the C type.  It must be a pointer or array
+type.  If it is a pointer, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;int</span> <span class="pre">*&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">foo</span> <span class="pre">*</span></code>, then
+it allocates the memory for one <code class="docutils literal notranslate"><span class="pre">int</span></code> or <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">foo</span></code>.  If it is
+an array, e.g. <code class="docutils literal notranslate"><span class="pre">int[10]</span></code>, then it allocates the memory for ten
+<code class="docutils literal notranslate"><span class="pre">int</span></code>.  In both cases the returned cdata is of type <code class="docutils literal notranslate"><span class="pre">ctype</span></code>.</p>
+<p>The memory is initially filled with zeros.  An initializer can be given
+too, as described later.</p>
+<p>Example:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;int *&quot;</span><span class="p">)</span>
+<span class="go">&lt;cdata &#39;int *&#39; owning 4 bytes&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;int[10]&quot;</span><span class="p">)</span>
+<span class="go">&lt;cdata &#39;int[10]&#39; owning 40 bytes&gt;</span>
+
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char *&quot;</span><span class="p">)</span>          <span class="c1"># allocates only one char---not a C string!</span>
+<span class="go">&lt;cdata &#39;char *&#39; owning 1 bytes&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char[]&quot;</span><span class="p">,</span> <span class="s2">&quot;foobar&quot;</span><span class="p">)</span>  <span class="c1"># this allocates a C string, ending in \0</span>
+<span class="go">&lt;cdata &#39;char[]&#39; owning 7 bytes&gt;</span>
+</pre></div>
+</div>
+<p>Unlike C, the returned pointer object has <em>ownership</em> on the allocated
+memory: when this exact object is garbage-collected, then the memory is
+freed.  If, at the level of C, you store a pointer to the memory
+somewhere else, then make sure you also keep the object alive for as
+long as needed.  (This also applies if you immediately cast the returned
+pointer to a pointer of a different type: only the original object has
+ownership, so you must keep it alive.  As soon as you forget it, then
+the casted pointer will point to garbage!  In other words, the ownership
+rules are attached to the <em>wrapper</em> cdata objects: they are not, and
+cannot, be attached to the underlying raw memory.)  Example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">global_weakkeydict</span> <span class="o">=</span> <span class="n">weakref</span><span class="o">.</span><span class="n">WeakKeyDictionary</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_foo</span><span class="p">():</span>
+    <span class="n">s1</span>   <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;struct foo *&quot;</span><span class="p">)</span>
+    <span class="n">fld1</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;struct bar *&quot;</span><span class="p">)</span>
+    <span class="n">fld2</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;struct bar *&quot;</span><span class="p">)</span>
+    <span class="n">s1</span><span class="o">.</span><span class="n">thefield1</span> <span class="o">=</span> <span class="n">fld1</span>
+    <span class="n">s1</span><span class="o">.</span><span class="n">thefield2</span> <span class="o">=</span> <span class="n">fld2</span>
+    <span class="c1"># here the &#39;fld1&#39; and &#39;fld2&#39; object must not go away,</span>
+    <span class="c1"># otherwise &#39;s1.thefield1/2&#39; will point to garbage!</span>
+    <span class="n">global_weakkeydict</span><span class="p">[</span><span class="n">s1</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">fld1</span><span class="p">,</span> <span class="n">fld2</span><span class="p">)</span>
+    <span class="c1"># now &#39;s1&#39; keeps alive &#39;fld1&#39; and &#39;fld2&#39;.  When &#39;s1&#39; goes</span>
+    <span class="c1"># away, then the weak dictionary entry will be removed.</span>
+    <span class="k">return</span> <span class="n">s1</span>
+</pre></div>
+</div>
+<p>Usually you don’t need a weak dict: for example, to call a function with
+a <code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">*</span> <span class="pre">*</span></code> argument that contains a pointer to a <code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">*</span></code> pointer,
+it is enough to do this:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">p</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char[]&quot;</span><span class="p">,</span> <span class="s2">&quot;hello, world&quot;</span><span class="p">)</span>    <span class="c1"># p is a &#39;char *&#39;</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char **&quot;</span><span class="p">,</span> <span class="n">p</span><span class="p">)</span>                <span class="c1"># q is a &#39;char **&#39;</span>
+<span class="n">lib</span><span class="o">.</span><span class="n">myfunction</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
+<span class="c1"># p is alive at least until here, so that&#39;s fine</span>
+</pre></div>
+</div>
+<p>However, this is always wrong (usage of freed memory):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">p</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char **&quot;</span><span class="p">,</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char[]&quot;</span><span class="p">,</span> <span class="s2">&quot;hello, world&quot;</span><span class="p">))</span>
+<span class="c1"># WRONG!  as soon as p is built, the inner ffi.new() gets freed!</span>
+</pre></div>
+</div>
+<p>This is wrong too, for the same reason:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">p</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;struct my_stuff&quot;</span><span class="p">)</span>
+<span class="n">p</span><span class="o">.</span><span class="n">foo</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char[]&quot;</span><span class="p">,</span> <span class="s2">&quot;hello, world&quot;</span><span class="p">)</span>
+<span class="c1"># WRONG!  as soon as p.foo is set, the ffi.new() gets freed!</span>
+</pre></div>
+</div>
+<p>The cdata objects support mostly the same operations as in C: you can
+read or write from pointers, arrays and structures.  Dereferencing a
+pointer is done usually in C with the syntax <code class="docutils literal notranslate"><span class="pre">*p</span></code>, which is not valid
+Python, so instead you have to use the alternative syntax <code class="docutils literal notranslate"><span class="pre">p[0]</span></code>
+(which is also valid C).  Additionally, the <code class="docutils literal notranslate"><span class="pre">p.x</span></code> and <code class="docutils literal notranslate"><span class="pre">p-&gt;x</span></code>
+syntaxes in C both become <code class="docutils literal notranslate"><span class="pre">p.x</span></code> in Python.</p>
+<p>We have <code class="docutils literal notranslate"><span class="pre">ffi.NULL</span></code> to use in the same places as the C <code class="docutils literal notranslate"><span class="pre">NULL</span></code>.
+Like the latter, it is actually defined to be <code class="docutils literal notranslate"><span class="pre">ffi.cast(&quot;void</span> <span class="pre">*&quot;,</span>
+<span class="pre">0)</span></code>.  For example, reading a NULL pointer returns a <code class="docutils literal notranslate"><span class="pre">&lt;cdata</span> <span class="pre">'type</span> <span class="pre">*'</span>
+<span class="pre">NULL&gt;</span></code>, which you can check for e.g. by comparing it with
+<code class="docutils literal notranslate"><span class="pre">ffi.NULL</span></code>.</p>
+<p>There is no general equivalent to the <code class="docutils literal notranslate"><span class="pre">&amp;</span></code> operator in C (because it
+would not fit nicely in the model, and it does not seem to be needed
+here).  There is <a class="reference external" href="ref.html#ffi-addressof">ffi.addressof()</a>, but only for some cases.  You
+cannot take the “address” of a number in Python, for example; similarly,
+you cannot take the address of a CFFI pointer.  If you have this kind
+of C code:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nb">int</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">;</span>
+<span class="n">fetch_size</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span> <span class="o">&amp;</span><span class="n">y</span><span class="p">);</span>
+
+<span class="n">opaque_t</span> <span class="o">*</span><span class="n">handle</span><span class="p">;</span>      <span class="o">//</span> <span class="n">some</span> <span class="n">opaque</span> <span class="n">pointer</span>
+<span class="n">init_stuff</span><span class="p">(</span><span class="o">&amp;</span><span class="n">handle</span><span class="p">);</span>   <span class="o">//</span> <span class="n">initializes</span> <span class="n">the</span> <span class="n">variable</span> <span class="s1">&#39;handle&#39;</span>
+<span class="n">more_stuff</span><span class="p">(</span><span class="n">handle</span><span class="p">);</span>    <span class="o">//</span> <span class="k">pass</span> <span class="n">the</span> <span class="n">handle</span> <span class="n">around</span> <span class="n">to</span> <span class="n">more</span> <span class="n">functions</span>
+</pre></div>
+</div>
+<p>then you need to rewrite it like this, replacing the variables in C
+with what is logically pointers to the variables:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">px</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;int *&quot;</span><span class="p">)</span>
+<span class="n">py</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;int *&quot;</span><span class="p">)</span>              <span class="n">arr</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;int[2]&quot;</span><span class="p">)</span>
+<span class="n">lib</span><span class="o">.</span><span class="n">fetch_size</span><span class="p">(</span><span class="n">px</span><span class="p">,</span> <span class="n">py</span><span class="p">)</span>    <span class="o">-</span><span class="n">OR</span><span class="o">-</span>     <span class="n">lib</span><span class="o">.</span><span class="n">fetch_size</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">arr</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">px</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>                          <span class="n">x</span> <span class="o">=</span> <span class="n">arr</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">py</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>                          <span class="n">y</span> <span class="o">=</span> <span class="n">arr</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+
+<span class="n">p_handle</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;opaque_t **&quot;</span><span class="p">)</span>
+<span class="n">lib</span><span class="o">.</span><span class="n">init_stuff</span><span class="p">(</span><span class="n">p_handle</span><span class="p">)</span>   <span class="c1"># pass the pointer to the &#39;handle&#39; pointer</span>
+<span class="n">handle</span> <span class="o">=</span> <span class="n">p_handle</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>       <span class="c1"># now we can read &#39;handle&#39; out of &#39;p_handle&#39;</span>
+<span class="n">lib</span><span class="o">.</span><span class="n">more_stuff</span><span class="p">(</span><span class="n">handle</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Any operation that would in C return a pointer or array or struct type
+gives you a fresh cdata object.  Unlike the “original” one, these fresh
+cdata objects don’t have ownership: they are merely references to
+existing memory.</p>
+<p>As an exception to the above rule, dereferencing a pointer that owns a
+<em>struct</em> or <em>union</em> object returns a cdata struct or union object
+that “co-owns” the same memory.  Thus in this case there are two
+objects that can keep the same memory alive.  This is done for cases where
+you really want to have a struct object but don’t have any convenient
+place to keep alive the original pointer object (returned by
+<code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code>).</p>
+<p>Example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># void somefunction(int *);</span>
+
+<span class="n">x</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;int *&quot;</span><span class="p">)</span>      <span class="c1"># allocate one int, and return a pointer to it</span>
+<span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="mi">42</span>                 <span class="c1"># fill it</span>
+<span class="n">lib</span><span class="o">.</span><span class="n">somefunction</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>       <span class="c1"># call the C function</span>
+<span class="nb">print</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>                <span class="c1"># read the possibly-changed value</span>
+</pre></div>
+</div>
+<p>The equivalent of C casts are provided with <code class="docutils literal notranslate"><span class="pre">ffi.cast(&quot;type&quot;,</span> <span class="pre">value)</span></code>.
+They should work in the same cases as they do in C.  Additionally, this
+is the only way to get cdata objects of integer or floating-point type:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">x</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="s2">&quot;int&quot;</span><span class="p">,</span> <span class="mi">42</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">x</span>
+<span class="go">&lt;cdata &#39;int&#39; 42&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">int</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="go">42</span>
+</pre></div>
+</div>
+<p>To cast a pointer to an int, cast it to <code class="docutils literal notranslate"><span class="pre">intptr_t</span></code> or <code class="docutils literal notranslate"><span class="pre">uintptr_t</span></code>,
+which are defined by C to be large enough integer types (example on 32
+bits):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">int</span><span class="p">(</span><span class="n">ffi</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="s2">&quot;intptr_t&quot;</span><span class="p">,</span> <span class="n">pointer_cdata</span><span class="p">))</span>    <span class="c1"># signed</span>
+<span class="go">-1340782304</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">int</span><span class="p">(</span><span class="n">ffi</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="s2">&quot;uintptr_t&quot;</span><span class="p">,</span> <span class="n">pointer_cdata</span><span class="p">))</span>   <span class="c1"># unsigned</span>
+<span class="go">2954184992L</span>
+</pre></div>
+</div>
+<p>The initializer given as the optional second argument to <code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code>
+can be mostly anything that you would use as an initializer for C code,
+with lists or tuples instead of using the C syntax <code class="docutils literal notranslate"><span class="pre">{</span> <span class="pre">..,</span> <span class="pre">..,</span> <span class="pre">..</span> <span class="pre">}</span></code>.
+Example:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">typedef</span> <span class="n">struct</span> <span class="p">{</span> <span class="nb">int</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">;</span> <span class="p">}</span> <span class="n">foo_t</span><span class="p">;</span>
+
+<span class="n">foo_t</span> <span class="n">v</span> <span class="o">=</span> <span class="p">{</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span> <span class="p">};</span>            <span class="o">//</span> <span class="n">C</span> <span class="n">syntax</span>
+<span class="n">v</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;foo_t *&quot;</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span> <span class="c1"># CFFI equivalent</span>
+
+<span class="n">foo_t</span> <span class="n">v</span> <span class="o">=</span> <span class="p">{</span> <span class="o">.</span><span class="n">y</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="o">.</span><span class="n">x</span><span class="o">=</span><span class="mi">2</span> <span class="p">};</span>                <span class="o">//</span> <span class="n">C99</span> <span class="n">syntax</span>
+<span class="n">v</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;foo_t *&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;y&#39;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s1">&#39;x&#39;</span><span class="p">:</span> <span class="mi">2</span><span class="p">})</span> <span class="c1"># CFFI equivalent</span>
+</pre></div>
+</div>
+<p>Like C, arrays of chars can also be initialized from a string, in
+which case a terminating null character is appended implicitly:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">x</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char[]&quot;</span><span class="p">,</span> <span class="s2">&quot;hello&quot;</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">x</span>
+<span class="go">&lt;cdata &#39;char[]&#39; owning 6 bytes&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>        <span class="c1"># the actual size of the array</span>
+<span class="go">6</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">x</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span>          <span class="c1"># the last item in the array</span>
+<span class="go">&#39;\x00&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;H&#39;</span>    <span class="c1"># change the first item</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ffi</span><span class="o">.</span><span class="n">string</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="c1"># interpret &#39;x&#39; as a regular null-terminated string</span>
+<span class="go">&#39;Hello&#39;</span>
+</pre></div>
+</div>
+<p>Similarly, arrays of wchar_t or char16_t or char32_t can be initialized
+from a unicode string,
+and calling <code class="docutils literal notranslate"><span class="pre">ffi.string()</span></code> on the cdata object returns the current unicode
+string stored in the source array (adding surrogates if necessary).
+See the <a class="reference external" href="ref.html#unichar">Unicode character types</a> section for more details.</p>
+<p>Note that unlike Python lists or tuples, but like C, you <em>cannot</em> index in
+a C array from the end using negative numbers.</p>
+<p>More generally, the C array types can have their length unspecified in C
+types, as long as their length can be derived from the initializer, like
+in C:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nb">int</span> <span class="n">array</span><span class="p">[]</span> <span class="o">=</span> <span class="p">{</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span> <span class="p">};</span>           <span class="o">//</span> <span class="n">C</span> <span class="n">syntax</span>
+<span class="n">array</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;int[]&quot;</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">])</span>  <span class="c1"># CFFI equivalent</span>
+</pre></div>
+</div>
+<p>As an extension, the initializer can also be just a number, giving
+the length (in case you just want zero-initialization):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nb">int</span> <span class="n">array</span><span class="p">[</span><span class="mi">1000</span><span class="p">];</span>                  <span class="o">//</span> <span class="n">C</span> <span class="n">syntax</span>
+<span class="n">array</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;int[1000]&quot;</span><span class="p">)</span>      <span class="c1"># CFFI 1st equivalent</span>
+<span class="n">array</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;int[]&quot;</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>    <span class="c1"># CFFI 2nd equivalent</span>
+</pre></div>
+</div>
+<p>This is useful if the length is not actually a constant, to avoid things
+like <code class="docutils literal notranslate"><span class="pre">ffi.new(&quot;int[%d]&quot;</span> <span class="pre">%</span> <span class="pre">x)</span></code>.  Indeed, this is not recommended:
+<code class="docutils literal notranslate"><span class="pre">ffi</span></code> normally caches the string <code class="docutils literal notranslate"><span class="pre">&quot;int[]&quot;</span></code> to not need to re-parse
+it all the time.</p>
+<p>The C99 variable-sized structures are supported too, as long as the
+initializer says how long the array should be:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># typedef struct { int x; int y[]; } foo_t;</span>
+
+<span class="n">p</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;foo_t *&quot;</span><span class="p">,</span> <span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="p">[</span><span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">8</span><span class="p">]])</span> <span class="c1"># length 3</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;foo_t *&quot;</span><span class="p">,</span> <span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>         <span class="c1"># length 3 with 0 in the array</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;foo_t *&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;y&#39;</span><span class="p">:</span> <span class="mi">3</span><span class="p">})</span>       <span class="c1"># length 3 with 0 everywhere</span>
+</pre></div>
+</div>
+<p>Finally, note that any Python object used as initializer can also be
+used directly without <code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code> in assignments to array items or
+struct fields.  In fact, <code class="docutils literal notranslate"><span class="pre">p</span> <span class="pre">=</span> <span class="pre">ffi.new(&quot;T*&quot;,</span> <span class="pre">initializer)</span></code> is
+equivalent to <code class="docutils literal notranslate"><span class="pre">p</span> <span class="pre">=</span> <span class="pre">ffi.new(&quot;T*&quot;);</span> <span class="pre">p[0]</span> <span class="pre">=</span> <span class="pre">initializer</span></code>.  Examples:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># if &#39;p&#39; is a &lt;cdata &#39;int[5][5]&#39;&gt;</span>
+<span class="n">p</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">]</span>             <span class="c1"># writes to p[2][0] and p[2][1]</span>
+
+<span class="c1"># if &#39;p&#39; is a &lt;cdata &#39;foo_t *&#39;&gt;, and foo_t has fields x, y and z</span>
+<span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;x&#39;</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span> <span class="s1">&#39;z&#39;</span><span class="p">:</span> <span class="mi">20</span><span class="p">}</span>   <span class="c1"># writes to p.x and p.z; p.y unmodified</span>
+
+<span class="c1"># if, on the other hand, foo_t has a field &#39;char a[5]&#39;:</span>
+<span class="n">p</span><span class="o">.</span><span class="n">a</span> <span class="o">=</span> <span class="s2">&quot;abc&quot;</span>                 <span class="c1"># writes &#39;a&#39;, &#39;b&#39;, &#39;c&#39; and &#39;\0&#39;; p.a[4] unmodified</span>
+</pre></div>
+</div>
+<p>In function calls, when passing arguments, these rules can be used too;
+see <a class="reference internal" href="#function-calls">Function calls</a>.</p>
+</section>
+<section id="python-3-support">
+<h2><a class="toc-backref" href="#id17" role="doc-backlink">Python 3 support</a><a class="headerlink" href="#python-3-support" title="Link to this heading">¶</a></h2>
+<p>Python 3 is supported, but the main point to note is that the <code class="docutils literal notranslate"><span class="pre">char</span></code> C
+type corresponds to the <code class="docutils literal notranslate"><span class="pre">bytes</span></code> Python type, and not <code class="docutils literal notranslate"><span class="pre">str</span></code>.  It is
+your responsibility to encode/decode all Python strings to bytes when
+passing them to or receiving them from CFFI.</p>
+<p>This only concerns the <code class="docutils literal notranslate"><span class="pre">char</span></code> type and derivative types; other parts
+of the API that accept strings in Python 2 continue to accept strings in
+Python 3.</p>
+</section>
+<section id="an-example-of-calling-a-main-like-thing">
+<h2><a class="toc-backref" href="#id18" role="doc-backlink">An example of calling a main-like thing</a><a class="headerlink" href="#an-example-of-calling-a-main-like-thing" title="Link to this heading">¶</a></h2>
+<p>Imagine we have something like this:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">cffi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FFI</span>
+<span class="n">ffi</span> <span class="o">=</span> <span class="n">FFI</span><span class="p">()</span>
+<span class="n">ffi</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">   int main_like(int argv, char *argv[]);</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+<span class="n">lib</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">dlopen</span><span class="p">(</span><span class="s2">&quot;some_library.so&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Now, everything is simple, except, how do we create the <code class="docutils literal notranslate"><span class="pre">char**</span></code> argument
+here?
+The first idea:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">lib</span><span class="o">.</span><span class="n">main_like</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;arg0&quot;</span><span class="p">,</span> <span class="s2">&quot;arg1&quot;</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>does not work, because the initializer receives two Python <code class="docutils literal notranslate"><span class="pre">str</span></code> objects
+where it was expecting <code class="docutils literal notranslate"><span class="pre">&lt;cdata</span> <span class="pre">'char</span> <span class="pre">*'&gt;</span></code> objects.  You need to use
+<code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code> explicitly to make these objects:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">lib</span><span class="o">.</span><span class="n">main_like</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="p">[</span><span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char[]&quot;</span><span class="p">,</span> <span class="s2">&quot;arg0&quot;</span><span class="p">),</span>
+                  <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char[]&quot;</span><span class="p">,</span> <span class="s2">&quot;arg1&quot;</span><span class="p">)])</span>
+</pre></div>
+</div>
+<p>Note that the two <code class="docutils literal notranslate"><span class="pre">&lt;cdata</span> <span class="pre">'char[]'&gt;</span></code> objects are kept alive for the
+duration of the call: they are only freed when the list itself is freed,
+and the list is only freed when the call returns.</p>
+<p>If you want instead to build an “argv” variable that you want to reuse,
+then more care is needed:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># DOES NOT WORK!</span>
+<span class="n">argv</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char *[]&quot;</span><span class="p">,</span> <span class="p">[</span><span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char[]&quot;</span><span class="p">,</span> <span class="s2">&quot;arg0&quot;</span><span class="p">),</span>
+                            <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char[]&quot;</span><span class="p">,</span> <span class="s2">&quot;arg1&quot;</span><span class="p">)])</span>
+</pre></div>
+</div>
+<p>In the above example, the inner “arg0” string is deallocated as soon
+as “argv” is built.  You have to make sure that you keep a reference
+to the inner “char[]” objects, either directly or by keeping the list
+alive like this:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">argv_keepalive</span> <span class="o">=</span> <span class="p">[</span><span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char[]&quot;</span><span class="p">,</span> <span class="s2">&quot;arg0&quot;</span><span class="p">),</span>
+                  <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char[]&quot;</span><span class="p">,</span> <span class="s2">&quot;arg1&quot;</span><span class="p">)]</span>
+<span class="n">argv</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char *[]&quot;</span><span class="p">,</span> <span class="n">argv_keepalive</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="function-calls">
+<h2><a class="toc-backref" href="#id19" role="doc-backlink">Function calls</a><a class="headerlink" href="#function-calls" title="Link to this heading">¶</a></h2>
+<p>When calling C functions, passing arguments follows mostly the same
+rules as assigning to structure fields, and the return value follows the
+same rules as reading a structure field.  For example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># int foo(short a, int b);</span>
+
+<span class="n">n</span> <span class="o">=</span> <span class="n">lib</span><span class="o">.</span><span class="n">foo</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>     <span class="c1"># returns a normal integer</span>
+<span class="n">lib</span><span class="o">.</span><span class="n">foo</span><span class="p">(</span><span class="mi">40000</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>     <span class="c1"># raises OverflowError</span>
+</pre></div>
+</div>
+<p>You can pass to <code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">*</span></code> arguments a normal Python string (but don’t
+pass a normal Python string to functions that take a <code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">*</span></code>
+argument and may mutate it!):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># size_t strlen(const char *);</span>
+
+<span class="k">assert</span> <span class="n">lib</span><span class="o">.</span><span class="n">strlen</span><span class="p">(</span><span class="s2">&quot;hello&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="mi">5</span>
+</pre></div>
+</div>
+<p>(Note that there is no guarantee that the <code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">*</span></code> passed to the
+function remains valid after the call is done.  Similarly, if you write
+<code class="docutils literal notranslate"><span class="pre">lib.f(x);</span> <span class="pre">lib.f(x)</span></code> where <code class="docutils literal notranslate"><span class="pre">x</span></code> is a variable containing a byte string,
+the two calls to <code class="docutils literal notranslate"><span class="pre">f()</span></code> could sometimes receive different <code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">*</span></code>
+pointers, with each of them only valid during the corresponding call.  This is
+important notably for PyPy which uses many optimizations tweaking the data
+underlying a byte string object.  CFFI will not make and free a copy of
+the whole string at <em>every</em> call—it usually won’t—but you <em>cannot</em>
+write code that relies on it: there are cases were that would break.
+If you need a pointer to remain valid, you need to make one explicitly,
+for example with <code class="docutils literal notranslate"><span class="pre">ptr</span> <span class="pre">=</span> <span class="pre">ffi.new(&quot;char[]&quot;,</span> <span class="pre">x)</span></code>.)</p>
+<p>You can also pass unicode strings as <code class="docutils literal notranslate"><span class="pre">wchar_t</span> <span class="pre">*</span></code> or <code class="docutils literal notranslate"><span class="pre">char16_t</span> <span class="pre">*</span></code> or
+<code class="docutils literal notranslate"><span class="pre">char32_t</span> <span class="pre">*</span></code> arguments.  Note that
+the C language makes no difference between argument declarations that
+use <code class="docutils literal notranslate"><span class="pre">type</span> <span class="pre">*</span></code> or <code class="docutils literal notranslate"><span class="pre">type[]</span></code>.  For example, <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">*</span></code> is fully
+equivalent to <code class="docutils literal notranslate"><span class="pre">int[]</span></code> (or even <code class="docutils literal notranslate"><span class="pre">int[5]</span></code>; the 5 is ignored).  For CFFI,
+this means that you can always pass arguments that can be converted to
+either <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">*</span></code> or <code class="docutils literal notranslate"><span class="pre">int[]</span></code>.  For example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># void do_something_with_array(int *array);</span>
+
+<span class="n">lib</span><span class="o">.</span><span class="n">do_something_with_array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">])</span>    <span class="c1"># works for int[]</span>
+</pre></div>
+</div>
+<p>See <a class="reference external" href="ref.html#conversions">Reference: conversions</a> for a similar way to pass <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">foo_s</span>
+<span class="pre">*</span></code> arguments—but in general, it is clearer in this case to pass
+<code class="docutils literal notranslate"><span class="pre">ffi.new('struct</span> <span class="pre">foo_s</span> <span class="pre">*',</span> <span class="pre">initializer)</span></code>.</p>
+<p>CFFI supports passing and returning structs and unions to functions and
+callbacks.  Example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># struct foo_s { int a, b; };</span>
+<span class="c1"># struct foo_s function_returning_a_struct(void);</span>
+
+<span class="n">myfoo</span> <span class="o">=</span> <span class="n">lib</span><span class="o">.</span><span class="n">function_returning_a_struct</span><span class="p">()</span>
+<span class="c1"># `myfoo`: &lt;cdata &#39;struct foo_s&#39; owning 8 bytes&gt;</span>
+</pre></div>
+</div>
+<p>For performance, non-variadic API-level functions that you get by
+writing <code class="docutils literal notranslate"><span class="pre">lib.some_function</span></code> are not <code class="docutils literal notranslate"><span class="pre">&lt;cdata&gt;</span></code>
+objects, but an object of a different type (on CPython, <code class="docutils literal notranslate"><span class="pre">&lt;built-in</span>
+<span class="pre">function&gt;</span></code>).  This means you cannot pass them directly to some other C
+function expecting a function pointer argument.  Only <code class="docutils literal notranslate"><span class="pre">ffi.typeof()</span></code>
+works on them.  To get a cdata containing a regular function pointer,
+use <code class="docutils literal notranslate"><span class="pre">ffi.addressof(lib,</span> <span class="pre">&quot;name&quot;)</span></code>.</p>
+<p>There are a few (obscure) limitations to the supported argument and
+return types.  These limitations come from libffi and apply only to
+calling <code class="docutils literal notranslate"><span class="pre">&lt;cdata&gt;</span></code> function pointers; in other words, they don’t
+apply to non-variadic <code class="docutils literal notranslate"><span class="pre">cdef()</span></code>-declared functions if you are using
+the API mode.  The limitations are that you cannot pass directly as
+argument or return type:</p>
+<ul class="simple">
+<li><p>a union (but a <em>pointer</em> to a union is fine);</p></li>
+<li><p>a struct which uses bitfields (but a <em>pointer</em> to such a struct is
+fine);</p></li>
+<li><p>a struct that was declared with “<code class="docutils literal notranslate"><span class="pre">...</span></code>” in the <code class="docutils literal notranslate"><span class="pre">cdef()</span></code>.</p></li>
+</ul>
+<p>In API mode, you can work around these limitations: for example, if you
+need to call such a function pointer from Python, you can instead write
+a custom C function that accepts the function pointer and the real
+arguments and that does the call from C.  Then declare that custom C
+function in the <code class="docutils literal notranslate"><span class="pre">cdef()</span></code> and use it from Python.</p>
+</section>
+<section id="variadic-function-calls">
+<h2><a class="toc-backref" href="#id20" role="doc-backlink">Variadic function calls</a><a class="headerlink" href="#variadic-function-calls" title="Link to this heading">¶</a></h2>
+<p>Variadic functions in C (which end with “<code class="docutils literal notranslate"><span class="pre">...</span></code>” as their last
+argument) can be declared and called normally, with the exception that
+all the arguments passed in the variable part <em>must</em> be cdata objects.
+This is because it would not be possible to guess, if you wrote this:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">lib</span><span class="o">.</span><span class="n">printf</span><span class="p">(</span><span class="s2">&quot;hello, </span><span class="si">%d</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="mi">42</span><span class="p">)</span>   <span class="c1"># doesn&#39;t work!</span>
+</pre></div>
+</div>
+<p>that you really meant the 42 to be passed as a C <code class="docutils literal notranslate"><span class="pre">int</span></code>, and not a
+<code class="docutils literal notranslate"><span class="pre">long</span></code> or <code class="docutils literal notranslate"><span class="pre">long</span> <span class="pre">long</span></code>.  The same issue occurs with <code class="docutils literal notranslate"><span class="pre">float</span></code> versus
+<code class="docutils literal notranslate"><span class="pre">double</span></code>.  So you have to force cdata objects of the C type you want,
+if necessary with <code class="docutils literal notranslate"><span class="pre">ffi.cast()</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">lib</span><span class="o">.</span><span class="n">printf</span><span class="p">(</span><span class="s2">&quot;hello, </span><span class="si">%d</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">ffi</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="s2">&quot;int&quot;</span><span class="p">,</span> <span class="mi">42</span><span class="p">))</span>
+<span class="n">lib</span><span class="o">.</span><span class="n">printf</span><span class="p">(</span><span class="s2">&quot;hello, </span><span class="si">%ld</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">ffi</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="s2">&quot;long&quot;</span><span class="p">,</span> <span class="mi">42</span><span class="p">))</span>
+<span class="n">lib</span><span class="o">.</span><span class="n">printf</span><span class="p">(</span><span class="s2">&quot;hello, </span><span class="si">%f</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">ffi</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="s2">&quot;double&quot;</span><span class="p">,</span> <span class="mi">42</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>But of course:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">lib</span><span class="o">.</span><span class="n">printf</span><span class="p">(</span><span class="s2">&quot;hello, </span><span class="si">%s</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char[]&quot;</span><span class="p">,</span> <span class="s2">&quot;world&quot;</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Note that if you are using <code class="docutils literal notranslate"><span class="pre">dlopen()</span></code>, the function declaration in the
+<code class="docutils literal notranslate"><span class="pre">cdef()</span></code> must match the original one in C exactly, as usual — in
+particular, if this function is variadic in C, then its <code class="docutils literal notranslate"><span class="pre">cdef()</span></code>
+declaration must also be variadic.  You cannot declare it in the
+<code class="docutils literal notranslate"><span class="pre">cdef()</span></code> with fixed arguments instead, even if you plan to only call
+it with these argument types.  The reason is that some architectures
+have a different calling convention depending on whether the function
+signature is fixed or not.  (On x86-64, the difference can sometimes be
+seen in PyPy’s JIT-generated code if some arguments are <code class="docutils literal notranslate"><span class="pre">double</span></code>.)</p>
+<p>Note that the function signature <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">foo();</span></code> is interpreted by CFFI
+as equivalent to <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">foo(void);</span></code>.  This differs from the C standard,
+in which <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">foo();</span></code> is really like <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">foo(...);</span></code> and can be
+called with any arguments.  (This feature of C is a pre-C89 relic: the
+arguments cannot be accessed at all in the body of <code class="docutils literal notranslate"><span class="pre">foo()</span></code> without
+relying on compiler-specific extensions.  Nowadays virtually all code
+with <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">foo();</span></code> really means <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">foo(void);</span></code>.)</p>
+</section>
+<section id="memory-pressure-pypy">
+<h2><a class="toc-backref" href="#id21" role="doc-backlink">Memory pressure (PyPy)</a><a class="headerlink" href="#memory-pressure-pypy" title="Link to this heading">¶</a></h2>
+<p>This paragraph applies only to PyPy, because its garbage collector (GC)
+is different from CPython’s.  It is very common in C code to have pairs
+of functions, one which performs memory allocations or acquires other
+resources, and the other which frees them again.  Depending on how you
+structure your Python code, the freeing function is only called when the
+GC decides a particular (Python) object can be freed.  This occurs
+notably in these cases:</p>
+<ul class="simple">
+<li><p>If you use a <code class="docutils literal notranslate"><span class="pre">__del__()</span></code> method to call the freeing function.</p></li>
+<li><p>If you use <code class="docutils literal notranslate"><span class="pre">ffi.gc()</span></code> without also using <code class="docutils literal notranslate"><span class="pre">ffi.release()</span></code>.</p></li>
+<li><p>This does not occur if you call the freeing function at a
+deterministic time, like in a regular <code class="docutils literal notranslate"><span class="pre">try:</span> <span class="pre">finally:</span></code> block.  It
+does however occur <em>inside a generator—</em> if the generator is not
+explicitly exhausted but forgotten at a <code class="docutils literal notranslate"><span class="pre">yield</span></code> point, then the code
+in the enclosing <code class="docutils literal notranslate"><span class="pre">finally</span></code> block is only invoked at the next GC.</p></li>
+</ul>
+<p>In these cases, you may have to use the built-in function
+<code class="docutils literal notranslate"><span class="pre">__pypy__.add_memory_pressure(n)</span></code>.  Its argument <code class="docutils literal notranslate"><span class="pre">n</span></code> is an estimate
+of how much memory pressure to add.  For example, if the pair of C
+functions that we are talking about is <code class="docutils literal notranslate"><span class="pre">malloc(n)</span></code> and <code class="docutils literal notranslate"><span class="pre">free()</span></code> or
+similar, you would call <code class="docutils literal notranslate"><span class="pre">__pypy__.add_memory_pressure(n)</span></code> after
+<code class="docutils literal notranslate"><span class="pre">malloc(n)</span></code>.  Doing so is not always a complete answer to the problem,
+but it makes the next GC occur earlier, which is often enough.</p>
+<p>The same applies if the memory allocations are indirect, e.g. the C
+function allocates some internal data structures.  In that case, call
+<code class="docutils literal notranslate"><span class="pre">__pypy__.add_memory_pressure(n)</span></code> with an argument <code class="docutils literal notranslate"><span class="pre">n</span></code> that is an
+rough estimation.  Knowing the exact size is not important, and memory
+pressure doesn’t have to be manually brought down again after calling
+the freeing function.  If you are writing wrappers for the allocating /
+freeing pair of functions, you should probably call
+<code class="docutils literal notranslate"><span class="pre">__pypy__.add_memory_pressure()</span></code> in the former even if the user may
+invoke the latter at a known point with a <code class="docutils literal notranslate"><span class="pre">finally:</span></code> block.</p>
+<p>In case this solution is not sufficient, or if the acquired resource is
+not memory but something else more limited (like file descriptors), then
+there is no better way than restructuring your code to make sure the
+freeing function is called at a known point and not indirectly by the
+GC.</p>
+<p>Note that in PyPy &lt;= 5.6 the discussion above also applies to
+<code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code>.  In more recent versions of PyPy, both <code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ffi.new_allocator()()</span></code> automatically account for the memory pressure
+they create.  (In case you need to support both older and newer PyPy’s,
+try calling <code class="docutils literal notranslate"><span class="pre">__pypy__.add_memory_pressure()</span></code> anyway; it is better to
+overestimate than not account for the memory pressure.)</p>
+</section>
+<section id="extern-python-new-style-callbacks">
+<span id="id4"></span><span id="extern-python"></span><h2><a class="toc-backref" href="#id22" role="doc-backlink">Extern “Python” (new-style callbacks)</a><a class="headerlink" href="#extern-python-new-style-callbacks" title="Link to this heading">¶</a></h2>
+<p>When the C code needs a pointer to a function which invokes back a
+Python function of your choice, here is how you do it in the
+out-of-line API mode.  The next section about <a class="reference internal" href="#callbacks">Callbacks</a> describes the
+ABI-mode solution.</p>
+<p>This is <em>new in version 1.4.</em>  Use old-style <a class="reference internal" href="#callbacks">Callbacks</a> if backward
+compatibility is an issue.  (The original callbacks are slower to
+invoke and have the same issue as libffi’s callbacks; notably, see the
+<a class="reference internal" href="#callbacks">warning</a>.  The new style described in the present section does not
+use libffi’s callbacks at all.)</p>
+<p>In the builder script, declare in the cdef a function prefixed with
+<code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python&quot;</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ffibuilder</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    extern &quot;Python&quot; int my_callback(int, int);</span>
+
+<span class="s2">    void library_function(int(*callback)(int, int));</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;_my_example&quot;</span><span class="p">,</span> <span class="sa">r</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    #include &lt;some_library.h&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The function <code class="docutils literal notranslate"><span class="pre">my_callback()</span></code> is then implemented in Python inside
+your application’s code:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">_my_example</span><span class="w"> </span><span class="kn">import</span> <span class="n">ffi</span><span class="p">,</span> <span class="n">lib</span>
+
+<span class="nd">@ffi</span><span class="o">.</span><span class="n">def_extern</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_callback</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mi">42</span>
+</pre></div>
+</div>
+<p>You obtain a <code class="docutils literal notranslate"><span class="pre">&lt;cdata&gt;</span></code> pointer-to-function object by getting
+<code class="docutils literal notranslate"><span class="pre">lib.my_callback</span></code>.  This <code class="docutils literal notranslate"><span class="pre">&lt;cdata&gt;</span></code> can be passed to C code and
+then works like a callback: when the C code calls this function
+pointer, the Python function <code class="docutils literal notranslate"><span class="pre">my_callback</span></code> is called.  (You need
+to pass <code class="docutils literal notranslate"><span class="pre">lib.my_callback</span></code> to C code, and not <code class="docutils literal notranslate"><span class="pre">my_callback</span></code>: the
+latter is just the Python function above, which cannot be passed to C.)</p>
+<p>CFFI implements this by defining <code class="docutils literal notranslate"><span class="pre">my_callback</span></code> as a static C
+function, written after the <code class="docutils literal notranslate"><span class="pre">set_source()</span></code> code.  The <code class="docutils literal notranslate"><span class="pre">&lt;cdata&gt;</span></code>
+then points to this function.  What this function does is invoke the
+Python function object that is, at runtime, attached with
+<code class="docutils literal notranslate"><span class="pre">&#64;ffi.def_extern()</span></code>.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">&#64;ffi.def_extern()</span></code> decorator should be applied to <strong>global
+functions,</strong> one for each <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python&quot;</span></code> function of the same
+name.</p>
+<p>To support some corner cases, it is possible to redefine the attached
+Python function by calling <code class="docutils literal notranslate"><span class="pre">&#64;ffi.def_extern()</span></code> again for the same
+name—but this is not recommended!  Better attach a single global
+Python function for this name, and write it more flexibly in the first
+place.  This is because each <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python&quot;</span></code> function turns into
+only one C function.  Calling <code class="docutils literal notranslate"><span class="pre">&#64;ffi.def_extern()</span></code> again changes this
+function’s C logic to call the new Python function; the old Python
+function is not callable any more.  The C function pointer you get
+from <code class="docutils literal notranslate"><span class="pre">lib.my_function</span></code> is always this C function’s address, i.e. it
+remains the same.</p>
+<section id="extern-python-and-void-arguments">
+<h3><a class="toc-backref" href="#id23" role="doc-backlink">Extern “Python” and <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code> arguments</a><a class="headerlink" href="#extern-python-and-void-arguments" title="Link to this heading">¶</a></h3>
+<p>As described just before, you cannot use <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python&quot;</span></code> to make a
+variable number of C function pointers.  However, achieving that
+result is not possible in pure C code either.  For this reason, it is
+usual for C to define callbacks with a <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*data</span></code> argument.  You
+can use <code class="docutils literal notranslate"><span class="pre">ffi.new_handle()</span></code> and <code class="docutils literal notranslate"><span class="pre">ffi.from_handle()</span></code> to pass a
+Python object through this <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code> argument.  For example, if the C
+type of the callbacks is:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">typedef</span> <span class="n">void</span> <span class="p">(</span><span class="o">*</span><span class="n">event_cb_t</span><span class="p">)(</span><span class="n">event_t</span> <span class="o">*</span><span class="n">evt</span><span class="p">,</span> <span class="n">void</span> <span class="o">*</span><span class="n">userdata</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>and you register events by calling this function:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">void</span> <span class="n">event_cb_register</span><span class="p">(</span><span class="n">event_cb_t</span> <span class="n">cb</span><span class="p">,</span> <span class="n">void</span> <span class="o">*</span><span class="n">userdata</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>Then you would write this in the build script:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ffibuilder</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    typedef ... event_t;</span>
+<span class="s2">    typedef void (*event_cb_t)(event_t *evt, void *userdata);</span>
+<span class="s2">    void event_cb_register(event_cb_t cb, void *userdata);</span>
+
+<span class="s2">    extern &quot;Python&quot; void my_event_callback(event_t *, void *);</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;_demo_cffi&quot;</span><span class="p">,</span> <span class="sa">r</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    #include &lt;the_event_library.h&gt;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>and in your main application you register events like this:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">_demo_cffi</span><span class="w"> </span><span class="kn">import</span> <span class="n">ffi</span><span class="p">,</span> <span class="n">lib</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Widget</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">userdata</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new_handle</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_userdata</span> <span class="o">=</span> <span class="n">userdata</span>     <span class="c1"># must keep this alive!</span>
+        <span class="n">lib</span><span class="o">.</span><span class="n">event_cb_register</span><span class="p">(</span><span class="n">lib</span><span class="o">.</span><span class="n">my_event_callback</span><span class="p">,</span> <span class="n">userdata</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">evt</span><span class="p">):</span>
+        <span class="nb">print</span> <span class="s2">&quot;got event!&quot;</span>
+
+<span class="nd">@ffi</span><span class="o">.</span><span class="n">def_extern</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_event_callback</span><span class="p">(</span><span class="n">evt</span><span class="p">,</span> <span class="n">userdata</span><span class="p">):</span>
+    <span class="n">widget</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">from_handle</span><span class="p">(</span><span class="n">userdata</span><span class="p">)</span>
+    <span class="n">widget</span><span class="o">.</span><span class="n">process_event</span><span class="p">(</span><span class="n">evt</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Some other libraries don’t have an explicit <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code> argument, but
+let you attach the <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code> to an existing structure.  For example,
+the library might say that <code class="docutils literal notranslate"><span class="pre">widget-&gt;userdata</span></code> is a generic field
+reserved for the application.  If the event’s signature is now this:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">typedef</span> <span class="n">void</span> <span class="p">(</span><span class="o">*</span><span class="n">event_cb_t</span><span class="p">)(</span><span class="n">widget_t</span> <span class="o">*</span><span class="n">w</span><span class="p">,</span> <span class="n">event_t</span> <span class="o">*</span><span class="n">evt</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>Then you can use the <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code> field in the low-level
+<code class="docutils literal notranslate"><span class="pre">widget_t</span> <span class="pre">*</span></code> like this:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">_demo_cffi</span><span class="w"> </span><span class="kn">import</span> <span class="n">ffi</span><span class="p">,</span> <span class="n">lib</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Widget</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">ll_widget</span> <span class="o">=</span> <span class="n">lib</span><span class="o">.</span><span class="n">new_widget</span><span class="p">(</span><span class="mi">500</span><span class="p">,</span> <span class="mi">500</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ll_widget</span> <span class="o">=</span> <span class="n">ll_widget</span>       <span class="c1"># &lt;cdata &#39;struct widget *&#39;&gt;</span>
+        <span class="n">userdata</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new_handle</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_userdata</span> <span class="o">=</span> <span class="n">userdata</span>        <span class="c1"># must still keep this alive!</span>
+        <span class="n">ll_widget</span><span class="o">.</span><span class="n">userdata</span> <span class="o">=</span> <span class="n">userdata</span>    <span class="c1"># this makes a copy of the &quot;void *&quot;</span>
+        <span class="n">lib</span><span class="o">.</span><span class="n">event_cb_register</span><span class="p">(</span><span class="n">ll_widget</span><span class="p">,</span> <span class="n">lib</span><span class="o">.</span><span class="n">my_event_callback</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">process_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">evt</span><span class="p">):</span>
+        <span class="nb">print</span> <span class="s2">&quot;got event!&quot;</span>
+
+<span class="nd">@ffi</span><span class="o">.</span><span class="n">def_extern</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_event_callback</span><span class="p">(</span><span class="n">ll_widget</span><span class="p">,</span> <span class="n">evt</span><span class="p">):</span>
+    <span class="n">widget</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">from_handle</span><span class="p">(</span><span class="n">ll_widget</span><span class="o">.</span><span class="n">userdata</span><span class="p">)</span>
+    <span class="n">widget</span><span class="o">.</span><span class="n">process_event</span><span class="p">(</span><span class="n">evt</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="extern-python-accessed-from-c-directly">
+<h3><a class="toc-backref" href="#id24" role="doc-backlink">Extern “Python” accessed from C directly</a><a class="headerlink" href="#extern-python-accessed-from-c-directly" title="Link to this heading">¶</a></h3>
+<p>In case you want to access some <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python&quot;</span></code> function directly
+from the C code written in <code class="docutils literal notranslate"><span class="pre">set_source()</span></code>, you need to write a
+forward declaration.  (By default it needs to be static, but see
+<a class="reference internal" href="#extern-python-c">next paragraph</a>.)  The real implementation of this function
+is added by CFFI <em>after</em> the C code—this is needed because the
+declaration might use types defined by <code class="docutils literal notranslate"><span class="pre">set_source()</span></code>
+(e.g. <code class="docutils literal notranslate"><span class="pre">event_t</span></code> above, from the <code class="docutils literal notranslate"><span class="pre">#include</span></code>), so it cannot be
+generated before.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;_demo_cffi&quot;</span><span class="p">,</span> <span class="sa">r</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    #include &lt;the_event_library.h&gt;</span>
+
+<span class="s2">    static void my_event_callback(widget_t *, event_t *);</span>
+
+<span class="s2">    /* here you can write C code which uses &#39;&amp;my_event_callback&#39; */</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>This can also be used to write custom C code which calls Python
+directly.  Here is an example (inefficient in this case, but might be
+useful if the logic in <code class="docutils literal notranslate"><span class="pre">my_algo()</span></code> is much more complex):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ffibuilder</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    extern &quot;Python&quot; int f(int);</span>
+<span class="s2">    int my_algo(int);</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;_example_cffi&quot;</span><span class="p">,</span> <span class="sa">r</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    static int f(int);   /* the forward declaration */</span>
+
+<span class="s2">    static int my_algo(int n) {</span>
+<span class="s2">        int i, sum = 0;</span>
+<span class="s2">        for (i = 0; i &lt; n; i++)</span>
+<span class="s2">            sum += f(i);     /* call f() here */</span>
+<span class="s2">        return sum;</span>
+<span class="s2">    }</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="extern-python-c">
+<span id="id7"></span><h3><a class="toc-backref" href="#id25" role="doc-backlink">Extern “Python+C”</a><a class="headerlink" href="#extern-python-c" title="Link to this heading">¶</a></h3>
+<p>Functions declared with <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python&quot;</span></code> are generated as
+<code class="docutils literal notranslate"><span class="pre">static</span></code> functions in the C source.  However, in some cases it is
+convenient to make them non-static, typically when you want to make
+them directly callable from other C source files.  To do that, you can
+say <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python+C&quot;</span></code> instead of just <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python&quot;</span></code>.  <em>New
+in version 1.6.</em></p>
+<table class="docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p>if the cdef contains</p></td>
+<td><p>then CFFI generates</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python&quot;</span> <span class="pre">int</span> <span class="pre">f(int);</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">int</span> <span class="pre">f(int)</span> <span class="pre">{</span> <span class="pre">/*</span> <span class="pre">code</span> <span class="pre">*/</span> <span class="pre">}</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python+C&quot;</span> <span class="pre">int</span> <span class="pre">f(int);</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">f(int)</span> <span class="pre">{</span> <span class="pre">/*</span> <span class="pre">code</span> <span class="pre">*/</span> <span class="pre">}</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>The name <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python+C&quot;</span></code> comes from the fact that we want an
+extern function in both senses: as an <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python&quot;</span></code>, and as a
+C function that is not static.</p>
+<p>You cannot make CFFI generate additional macros or other
+compiler-specific stuff like the GCC <code class="docutils literal notranslate"><span class="pre">__attribute__</span></code>.  You can only
+control whether the function should be <code class="docutils literal notranslate"><span class="pre">static</span></code> or not.  But often,
+these attributes must be written alongside the function <em>header</em>, and
+it is fine if the function <em>implementation</em> does not repeat them:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ffibuilder</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    extern &quot;Python+C&quot; int f(int);      /* not static */</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;_example_cffi&quot;</span><span class="p">,</span> <span class="sa">r</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    /* the forward declaration, setting a gcc attribute</span>
+<span class="s2">       (this line could also be in some .h file, to be included</span>
+<span class="s2">       both here and in the other C files of the project) */</span>
+<span class="s2">    int f(int) __attribute__((visibility(&quot;hidden&quot;)));</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="extern-python-reference">
+<h3><a class="toc-backref" href="#id26" role="doc-backlink">Extern “Python”: reference</a><a class="headerlink" href="#extern-python-reference" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python&quot;</span></code> must appear in the cdef().  Like the C++ <code class="docutils literal notranslate"><span class="pre">extern</span>
+<span class="pre">&quot;C&quot;</span></code> syntax, it can also be used with braces around a group of
+functions:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">extern</span> <span class="s2">&quot;Python&quot;</span> <span class="p">{</span>
+    <span class="nb">int</span> <span class="n">foo</span><span class="p">(</span><span class="nb">int</span><span class="p">);</span>
+    <span class="nb">int</span> <span class="n">bar</span><span class="p">(</span><span class="nb">int</span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python&quot;</span></code> functions cannot be variadic for now.  This
+may be implemented in the future.  (<a class="reference external" href="https://github.com/python-cffi/cffi/blob/main/demo/extern_python_varargs.py">This demo</a> shows how to do it
+anyway, but it is a bit lengthy.)</p>
+<p>Each corresponding Python callback function is defined with the
+<code class="docutils literal notranslate"><span class="pre">&#64;ffi.def_extern()</span></code> decorator.  Be careful when writing this
+function: if it raises an exception, or tries to return an object of
+the wrong type, then the exception cannot be propagated.  Instead, the
+exception is printed to stderr and the C-level callback is made to
+return a default value.  This can be controlled with <code class="docutils literal notranslate"><span class="pre">error</span></code> and
+<code class="docutils literal notranslate"><span class="pre">onerror</span></code>, described below.</p>
+<p id="def-extern">The <code class="docutils literal notranslate"><span class="pre">&#64;ffi.def_extern()</span></code> decorator takes these optional arguments:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">name</span></code>: the name of the function as written in the cdef.  By default
+it is taken from the name of the Python function you decorate.</p></li>
+</ul>
+<ul id="error-onerror">
+<li><p><code class="docutils literal notranslate"><span class="pre">error</span></code>: the returned value in case the Python function raises an
+exception.  It is 0 or null by default.  The exception is still
+printed to stderr, so this should be used only as a last-resort
+solution.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">onerror</span></code>: if you want to be sure to catch all exceptions, use
+<code class="docutils literal notranslate"><span class="pre">&#64;ffi.def_extern(onerror=my_handler)</span></code>.  If an exception occurs and
+<code class="docutils literal notranslate"><span class="pre">onerror</span></code> is specified, then <code class="docutils literal notranslate"><span class="pre">onerror(exception,</span> <span class="pre">exc_value,</span>
+<span class="pre">traceback)</span></code> is called.  This is useful in some situations where you
+cannot simply write <code class="docutils literal notranslate"><span class="pre">try:</span> <span class="pre">except:</span></code> in the main callback function,
+because it might not catch exceptions raised by signal handlers: if
+a signal occurs while in C, the Python signal handler is called as
+soon as possible, which is after entering the callback function but
+<em>before</em> executing even the <code class="docutils literal notranslate"><span class="pre">try:</span></code>.  If the signal handler raises,
+we are not in the <code class="docutils literal notranslate"><span class="pre">try:</span> <span class="pre">except:</span></code> yet.</p>
+<p>If <code class="docutils literal notranslate"><span class="pre">onerror</span></code> is called and returns normally, then it is assumed
+that it handled the exception on its own and nothing is printed to
+stderr.  If <code class="docutils literal notranslate"><span class="pre">onerror</span></code> raises, then both tracebacks are printed.
+Finally, <code class="docutils literal notranslate"><span class="pre">onerror</span></code> can itself provide the result value of the
+callback in C, but doesn’t have to: if it simply returns None—or
+if <code class="docutils literal notranslate"><span class="pre">onerror</span></code> itself fails—then the value of <code class="docutils literal notranslate"><span class="pre">error</span></code> will be
+used, if any.</p>
+<p>Note the following hack: in <code class="docutils literal notranslate"><span class="pre">onerror</span></code>, you can access the original
+callback arguments as follows.  First check if <code class="docutils literal notranslate"><span class="pre">traceback</span></code> is not
+None (it is None e.g. if the whole function ran successfully but
+there was an error converting the value returned: this occurs after
+the call).  If <code class="docutils literal notranslate"><span class="pre">traceback</span></code> is not None, then
+<code class="docutils literal notranslate"><span class="pre">traceback.tb_frame</span></code> is the frame of the outermost function,
+i.e. directly the frame of the function decorated with
+<code class="docutils literal notranslate"><span class="pre">&#64;ffi.def_extern()</span></code>.  So you can get the value of <code class="docutils literal notranslate"><span class="pre">argname</span></code> in
+that frame by reading <code class="docutils literal notranslate"><span class="pre">traceback.tb_frame.f_locals['argname']</span></code>.</p>
+</li>
+</ul>
+</section>
+</section>
+<section id="callbacks-old-style">
+<span id="callbacks"></span><h2><a class="toc-backref" href="#id27" role="doc-backlink">Callbacks (old style)</a><a class="headerlink" href="#callbacks-old-style" title="Link to this heading">¶</a></h2>
+<p>Here is how to make a new <code class="docutils literal notranslate"><span class="pre">&lt;cdata&gt;</span></code> object that contains a pointer
+to a function, where that function invokes back a Python function of
+your choice:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nd">@ffi</span><span class="o">.</span><span class="n">callback</span><span class="p">(</span><span class="s2">&quot;int(int, int)&quot;</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">def</span><span class="w"> </span><span class="nf">myfunc</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+<span class="gp">... </span>   <span class="k">return</span> <span class="n">x</span> <span class="o">+</span> <span class="n">y</span>
+<span class="gp">...</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">myfunc</span>
+<span class="go">&lt;cdata &#39;int(*)(int, int)&#39; calling &lt;function myfunc at 0xf757bbc4&gt;&gt;</span>
+</pre></div>
+</div>
+<p>Note that <code class="docutils literal notranslate"><span class="pre">&quot;int(*)(int,</span> <span class="pre">int)&quot;</span></code> is a C <em>function pointer</em> type, whereas
+<code class="docutils literal notranslate"><span class="pre">&quot;int(int,</span> <span class="pre">int)&quot;</span></code> is a C <em>function</em> type.  Either can be specified to
+ffi.callback() and the result is the same.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Callbacks are provided for the ABI mode or for backward
+compatibility.  If you are using the out-of-line API mode, it is
+recommended to use the <a class="reference internal" href="#id4">extern “Python”</a> mechanism instead of
+callbacks: it gives faster and cleaner code.  It also avoids several
+issues with old-style callbacks:</p>
+<ul class="simple">
+<li><p>On less common architecture, libffi is more likely to crash on
+callbacks (<a class="reference external" href="https://github.com/pyca/pyopenssl/issues/596">e.g. on NetBSD</a>);</p></li>
+<li><p>On hardened systems like PAX and SELinux, the extra memory
+protections can interfere (for example, on SELinux you need to
+run with <code class="docutils literal notranslate"><span class="pre">deny_execmem</span></code> set to <code class="docutils literal notranslate"><span class="pre">off</span></code>).</p></li>
+<li><p><a class="reference external" href="https://foss.heptapod.net/pypy/cffi/-/issues/391">On Mac OS X,</a> you need to give your application the entitlement
+<code class="docutils literal notranslate"><span class="pre">com.apple.security.cs.allow-unsigned-executable-memory</span></code>.</p></li>
+<li><p>On Linux, <code class="docutils literal notranslate"><span class="pre">systemd</span></code> installs syscall filtering rules on services
+it supervises.   The <cite>MemoryDenyWriteExecute=</cite> setting in
+<cite>systemd.exec(5)</cite> defaults to on, and can quietly block this.</p></li>
+</ul>
+<p>Note also that a cffi fix for this issue was attempted—see
+the <code class="docutils literal notranslate"><span class="pre">ffi_closure_alloc</span></code> branch—but was not merged because it
+creates potential <a class="reference external" href="https://bugzilla.redhat.com/show_bug.cgi?id=1249685">memory corruption</a> with <code class="docutils literal notranslate"><span class="pre">fork()</span></code>.</p>
+<p>In other words: yes, it is dangerous to allow write+execute memory in your
+program; that’s why the various “hardening” options above exist.  But at
+the same time, these options open wide the door to another attack: if the
+program forks and then attempts to call any of the <code class="docutils literal notranslate"><span class="pre">ffi.callback()</span></code>, then
+this immediately results in a crash—or, with a minimal amount of work
+from an attacker, arbitrary code execution.  To me it sounds even more
+dangerous than the original problem, and that’s why cffi is not playing
+along.</p>
+<p>To fix the issue once and for all on the affected platforms, you need
+to refactor the involved code so that it no longer uses <code class="docutils literal notranslate"><span class="pre">ffi.callback()</span></code>.</p>
+</div>
+<p>Warning: like ffi.new(), ffi.callback() returns a cdata that has
+ownership of its C data.  (In this case, the necessary C data contains
+the libffi data structures to do a callback.)  This means that the
+callback can only be invoked as long as this cdata object is alive.
+If you store the function pointer into C code, then make sure you also
+keep this object alive for as long as the callback may be invoked.
+The easiest way to do that is to always use <code class="docutils literal notranslate"><span class="pre">&#64;ffi.callback()</span></code> at
+module-level only, and to pass “context” information around with
+<a class="reference external" href="ref.html#new-handle">ffi.new_handle()</a>, if possible.  Example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># a good way to use this decorator is once at global level</span>
+<span class="nd">@ffi</span><span class="o">.</span><span class="n">callback</span><span class="p">(</span><span class="s2">&quot;int(int, void *)&quot;</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_global_callback</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">handle</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">ffi</span><span class="o">.</span><span class="n">from_handle</span><span class="p">(</span><span class="n">handle</span><span class="p">)</span><span class="o">.</span><span class="n">some_method</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Foo</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">handle</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new_handle</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_handle</span> <span class="o">=</span> <span class="n">handle</span>   <span class="c1"># must be kept alive</span>
+        <span class="n">lib</span><span class="o">.</span><span class="n">register_stuff_with_callback_and_voidp_arg</span><span class="p">(</span><span class="n">my_global_callback</span><span class="p">,</span> <span class="n">handle</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">some_method</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="nb">print</span> <span class="s2">&quot;method called!&quot;</span>
+</pre></div>
+</div>
+<p>(See also the section about <a class="reference internal" href="#id4">extern “Python”</a> above, where the same
+general style is used.)</p>
+<p>Note that callbacks of a variadic function type are not supported.  A
+workaround is to add custom C code.  In the following example, a
+callback gets a first argument that counts how many extra <code class="docutils literal notranslate"><span class="pre">int</span></code>
+arguments are passed:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># file &quot;example_build.py&quot;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">cffi</span>
+
+<span class="n">ffibuilder</span> <span class="o">=</span> <span class="n">cffi</span><span class="o">.</span><span class="n">FFI</span><span class="p">()</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    int (*python_callback)(int how_many, int *values);</span>
+<span class="s2">    void *const c_callback;   /* pass this const ptr to C routines */</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;_example&quot;</span><span class="p">,</span> <span class="sa">r</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    #include &lt;stdarg.h&gt;</span>
+<span class="s2">    #include &lt;alloca.h&gt;</span>
+<span class="s2">    static int (*python_callback)(int how_many, int *values);</span>
+<span class="s2">    static int c_callback(int how_many, ...) {</span>
+<span class="s2">        va_list ap;</span>
+<span class="s2">        /* collect the &quot;...&quot; arguments into the values[] array */</span>
+<span class="s2">        int i, *values = alloca(how_many * sizeof(int));</span>
+<span class="s2">        va_start(ap, how_many);</span>
+<span class="s2">        for (i=0; i&lt;how_many; i++)</span>
+<span class="s2">            values[i] = va_arg(ap, int);</span>
+<span class="s2">        va_end(ap);</span>
+<span class="s2">        return python_callback(how_many, values);</span>
+<span class="s2">    }</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># file &quot;example.py&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">_example</span><span class="w"> </span><span class="kn">import</span> <span class="n">ffi</span><span class="p">,</span> <span class="n">lib</span>
+
+<span class="nd">@ffi</span><span class="o">.</span><span class="n">callback</span><span class="p">(</span><span class="s2">&quot;int(int, int *)&quot;</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">python_callback</span><span class="p">(</span><span class="n">how_many</span><span class="p">,</span> <span class="n">values</span><span class="p">):</span>
+    <span class="nb">print</span> <span class="n">ffi</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">how_many</span><span class="p">)</span>
+    <span class="k">return</span> <span class="mi">0</span>
+<span class="n">lib</span><span class="o">.</span><span class="n">python_callback</span> <span class="o">=</span> <span class="n">python_callback</span>
+</pre></div>
+</div>
+<p>Deprecated: you can also use <code class="docutils literal notranslate"><span class="pre">ffi.callback()</span></code> not as a decorator but
+directly as <code class="docutils literal notranslate"><span class="pre">ffi.callback(&quot;int(int,</span> <span class="pre">int)&quot;,</span> <span class="pre">myfunc)</span></code>.  This is
+discouraged: using this a style, we are more likely to forget the
+callback object too early, when it is still in use.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">ffi.callback()</span></code> decorator also accepts the optional argument
+<code class="docutils literal notranslate"><span class="pre">error</span></code>, and from CFFI version 1.2 the optional argument <code class="docutils literal notranslate"><span class="pre">onerror</span></code>.
+These two work in the same way as <a class="reference internal" href="#error-onerror">described above for extern “Python”.</a></p>
+</section>
+<section id="windows-calling-conventions">
+<h2><a class="toc-backref" href="#id28" role="doc-backlink">Windows: calling conventions</a><a class="headerlink" href="#windows-calling-conventions" title="Link to this heading">¶</a></h2>
+<p>On Win32, functions can have two main calling conventions: either
+“cdecl” (the default), or “stdcall” (also known as “WINAPI”).  There
+are also other rare calling conventions, but these are not supported.
+<em>New in version 1.3.</em></p>
+<p>When you issue calls from Python to C, the implementation is such that
+it works with any of these two main calling conventions; you don’t
+have to specify it.  However, if you manipulate variables of type
+“function pointer” or declare callbacks, then the calling convention
+must be correct.  This is done by writing <code class="docutils literal notranslate"><span class="pre">__cdecl</span></code> or <code class="docutils literal notranslate"><span class="pre">__stdcall</span></code>
+in the type, like in C:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@ffi</span><span class="o">.</span><span class="n">callback</span><span class="p">(</span><span class="s2">&quot;int __stdcall(int, int)&quot;</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">AddNumbers</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">x</span> <span class="o">+</span> <span class="n">y</span>
+</pre></div>
+</div>
+<p>or:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ffibuilder</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    struct foo_s {</span>
+<span class="s2">        int (__stdcall *MyFuncPtr)(int, int);</span>
+<span class="s2">    };</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">__cdecl</span></code> is supported but is always the default so it can be left
+out.  In the <code class="docutils literal notranslate"><span class="pre">cdef()</span></code>, you can also use <code class="docutils literal notranslate"><span class="pre">WINAPI</span></code> as equivalent to
+<code class="docutils literal notranslate"><span class="pre">__stdcall</span></code>.  As mentioned above, it is mostly not needed (but doesn’t
+hurt) to say <code class="docutils literal notranslate"><span class="pre">WINAPI</span></code> or <code class="docutils literal notranslate"><span class="pre">__stdcall</span></code> when declaring a plain
+function in the <code class="docutils literal notranslate"><span class="pre">cdef()</span></code>.  (The difference can still be seen if you
+take explicitly a pointer to this function with <code class="docutils literal notranslate"><span class="pre">ffi.addressof()</span></code>,
+or if the function is <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;Python&quot;</span></code>.)</p>
+<p>These calling convention specifiers are accepted but ignored on any
+platform other than 32-bit Windows.</p>
+<p>In CFFI versions before 1.3, the calling convention specifiers are not
+recognized.  In API mode, you could work around it by using an
+indirection, like in the example in the section about <a class="reference internal" href="#callbacks">Callbacks</a>
+(<code class="docutils literal notranslate"><span class="pre">&quot;example_build.py&quot;</span></code>).  There was no way to use stdcall callbacks
+in ABI mode.</p>
+</section>
+<section id="ffi-interface">
+<h2><a class="toc-backref" href="#id29" role="doc-backlink">FFI Interface</a><a class="headerlink" href="#ffi-interface" title="Link to this heading">¶</a></h2>
+<p>(The reference for the FFI interface has been moved to the <a class="reference external" href="ref.html">next page</a>.)</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">CFFI</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="goals.html">Goals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="goals.html#comments-and-bugs">Comments and bugs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="whatsnew.html">What’s New</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation and Status</a></li>
+<li class="toctree-l1"><a class="reference internal" href="overview.html">Overview</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Using the ffi/lib objects</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#working-with-pointers-structures-and-arrays">Working with pointers, structures and arrays</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#python-3-support">Python 3 support</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#an-example-of-calling-a-main-like-thing">An example of calling a main-like thing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#function-calls">Function calls</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#variadic-function-calls">Variadic function calls</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#memory-pressure-pypy">Memory pressure (PyPy)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#extern-python-new-style-callbacks">Extern “Python” (new-style callbacks)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#callbacks-old-style">Callbacks (old style)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#windows-calling-conventions">Windows: calling conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#ffi-interface">FFI Interface</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="ref.html">CFFI Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cdef.html">Preparing and Distributing modules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="embedding.html">Using CFFI for embedding</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="overview.html" title="previous chapter">Overview</a></li>
+      <li>Next: <a href="ref.html" title="next chapter">CFFI Reference</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2012-2018, Armin Rigo, Maciej Fijalkowski.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.1.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/using.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

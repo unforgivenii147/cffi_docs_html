@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>CFFI Reference &#8212; CFFI 1.17.1 documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=3707c40e"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Preparing and Distributing modules" href="cdef.html" />
+    <link rel="prev" title="Using the ffi/lib objects" href="using.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="cffi-reference">
+<h1><a class="toc-backref" href="#id8" role="doc-backlink">CFFI Reference</a><a class="headerlink" href="#cffi-reference" title="Link to this heading">¶</a></h1>
+<nav class="contents" id="contents">
+<p class="topic-title">Contents</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#cffi-reference" id="id8">CFFI Reference</a></p>
+<ul>
+<li><p><a class="reference internal" href="#ffi-interface" id="id9">FFI Interface</a></p>
+<ul>
+<li><p><a class="reference internal" href="#ffi-null" id="id10">ffi.NULL</a></p></li>
+<li><p><a class="reference internal" href="#ffi-error" id="id11">ffi.error</a></p></li>
+<li><p><a class="reference internal" href="#ffi-new" id="id12">ffi.new()</a></p></li>
+<li><p><a class="reference internal" href="#ffi-cast" id="id13">ffi.cast()</a></p></li>
+<li><p><a class="reference internal" href="#ffi-errno-ffi-getwinerror" id="id14">ffi.errno, ffi.getwinerror()</a></p></li>
+<li><p><a class="reference internal" href="#ffi-string-ffi-unpack" id="id15">ffi.string(), ffi.unpack()</a></p></li>
+<li><p><a class="reference internal" href="#ffi-buffer-ffi-from-buffer" id="id16">ffi.buffer(), ffi.from_buffer()</a></p></li>
+<li><p><a class="reference internal" href="#ffi-memmove" id="id17">ffi.memmove()</a></p></li>
+<li><p><a class="reference internal" href="#ffi-typeof-ffi-sizeof-ffi-alignof" id="id18">ffi.typeof(), ffi.sizeof(), ffi.alignof()</a></p></li>
+<li><p><a class="reference internal" href="#ffi-offsetof-ffi-addressof" id="id19">ffi.offsetof(), ffi.addressof()</a></p></li>
+<li><p><a class="reference internal" href="#ffi-cdata-ffi-ctype" id="id20">ffi.CData, ffi.CType</a></p></li>
+<li><p><a class="reference internal" href="#ffi-gc" id="id21">ffi.gc()</a></p></li>
+<li><p><a class="reference internal" href="#ffi-new-handle-ffi-from-handle" id="id22">ffi.new_handle(), ffi.from_handle()</a></p></li>
+<li><p><a class="reference internal" href="#ffi-dlopen-ffi-dlclose" id="id23">ffi.dlopen(), ffi.dlclose()</a></p></li>
+<li><p><a class="reference internal" href="#ffi-new-allocator" id="id24">ffi.new_allocator()</a></p></li>
+<li><p><a class="reference internal" href="#ffi-release-and-the-context-manager" id="id25">ffi.release() and the context manager</a></p></li>
+<li><p><a class="reference internal" href="#ffi-init-once" id="id26">ffi.init_once()</a></p></li>
+<li><p><a class="reference internal" href="#ffi-getctype-ffi-list-types" id="id27">ffi.getctype(), ffi.list_types()</a></p></li>
+</ul>
+</li>
+<li><p><a class="reference internal" href="#conversions" id="id28">Conversions</a></p>
+<ul>
+<li><p><a class="reference internal" href="#support-for-file" id="id29">Support for FILE</a></p></li>
+<li><p><a class="reference internal" href="#unicode-character-types" id="id30">Unicode character types</a></p></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</nav>
+<section id="ffi-interface">
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">FFI Interface</a><a class="headerlink" href="#ffi-interface" title="Link to this heading">¶</a></h2>
+<p><em>This page documents the runtime interface of the two types “FFI” and
+“CompiledFFI”.  These two types are very similar to each other.  You get
+a CompiledFFI object if you import an out-of-line module.  You get a FFI
+object from explicitly writing cffi.FFI().  Unlike CompiledFFI, the type
+FFI has also got additional methods documented on the</em> <a class="reference external" href="cdef.html">next page</a>.</p>
+<section id="ffi-null">
+<h3><a class="toc-backref" href="#id10" role="doc-backlink">ffi.NULL</a><a class="headerlink" href="#ffi-null" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.NULL</strong>: a constant NULL of type <code class="docutils literal notranslate"><span class="pre">&lt;cdata</span> <span class="pre">'void</span> <span class="pre">*'&gt;</span></code>.</p>
+</section>
+<section id="ffi-error">
+<h3><a class="toc-backref" href="#id11" role="doc-backlink">ffi.error</a><a class="headerlink" href="#ffi-error" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.error</strong>: the Python exception raised in various cases.  (Don’t
+confuse it with <code class="docutils literal notranslate"><span class="pre">ffi.errno</span></code>.)</p>
+</section>
+<section id="ffi-new">
+<span id="new"></span><h3><a class="toc-backref" href="#id12" role="doc-backlink">ffi.new()</a><a class="headerlink" href="#ffi-new" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.new(cdecl, init=None)</strong>:
+allocate an instance according to the specified C type and return a
+pointer to it.  The specified C type must be either a pointer or an
+array: <code class="docutils literal notranslate"><span class="pre">new('X</span> <span class="pre">*')</span></code> allocates an X and returns a pointer to it,
+whereas <code class="docutils literal notranslate"><span class="pre">new('X[10]')</span></code> allocates an array of 10 X’es and returns an
+array referencing it (which works mostly like a pointer, like in C).
+You can also use <code class="docutils literal notranslate"><span class="pre">new('X[]',</span> <span class="pre">n)</span></code> to allocate an array of a
+non-constant length n.  See the <a class="reference external" href="using.html#working">detailed documentation</a> for other
+valid initializers.</p>
+<p>When the returned <code class="docutils literal notranslate"><span class="pre">&lt;cdata&gt;</span></code> object goes out of scope, the memory is
+freed.  In other words the returned <code class="docutils literal notranslate"><span class="pre">&lt;cdata&gt;</span></code> object has ownership of
+the value of type <code class="docutils literal notranslate"><span class="pre">cdecl</span></code> that it points to.  This means that the raw
+data can be used as long as this object is kept alive, but must not be
+used for a longer time.  Be careful about that when copying the
+pointer to the memory somewhere else, e.g. into another structure.
+Also, this means that a line like <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">=</span> <span class="pre">ffi.cast(&quot;B</span> <span class="pre">*&quot;,</span> <span class="pre">ffi.new(&quot;A</span> <span class="pre">*&quot;))</span></code>
+or <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">=</span> <span class="pre">ffi.new(&quot;struct</span> <span class="pre">s[1]&quot;)[0]</span></code> is wrong: the newly allocated object
+goes out of scope instantly, and so is freed immediately, and <code class="docutils literal notranslate"><span class="pre">x</span></code> is
+garbage.  The only case where this is fine comes from a special case for
+pointers-to-struct and pointers-to-union types: after
+<code class="docutils literal notranslate"><span class="pre">p</span> <span class="pre">=</span> <span class="pre">ffi.new(&quot;struct-or-union</span> <span class="pre">*&quot;,</span> <span class="pre">..)</span></code>, then either <code class="docutils literal notranslate"><span class="pre">p</span></code> or <code class="docutils literal notranslate"><span class="pre">p[0]</span></code>
+keeps the memory alive.</p>
+<p>The returned memory is initially cleared (filled with zeroes), before
+the optional initializer is applied.  For performance, see
+<a class="reference internal" href="#ffi-new-allocator">ffi.new_allocator()</a> for a way to allocate non-zero-initialized
+memory.</p>
+<p><em>New in version 1.12:</em> see also <code class="docutils literal notranslate"><span class="pre">ffi.release()</span></code>.</p>
+</section>
+<section id="ffi-cast">
+<h3><a class="toc-backref" href="#id13" role="doc-backlink">ffi.cast()</a><a class="headerlink" href="#ffi-cast" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.cast(“C type”, value)</strong>: similar to a C cast: returns an
+instance of the named C type initialized with the given value.  The
+value is casted between integers or pointers of any type.</p>
+</section>
+<section id="ffi-errno-ffi-getwinerror">
+<span id="ffi-getwinerror"></span><span id="ffi-errno"></span><h3><a class="toc-backref" href="#id14" role="doc-backlink">ffi.errno, ffi.getwinerror()</a><a class="headerlink" href="#ffi-errno-ffi-getwinerror" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.errno</strong>: the value of <code class="docutils literal notranslate"><span class="pre">errno</span></code> received from the most recent C call
+in this thread, and passed to the following C call.  (This is a thread-local
+read-write property.)</p>
+<p><strong>ffi.getwinerror(code=-1)</strong>: on Windows, in addition to <code class="docutils literal notranslate"><span class="pre">errno</span></code> we
+also save and restore the <code class="docutils literal notranslate"><span class="pre">GetLastError()</span></code> value across function
+calls.  This function returns this error code as a tuple <code class="docutils literal notranslate"><span class="pre">(code,</span>
+<span class="pre">message)</span></code>, adding a readable message like Python does when raising
+WindowsError.  If the argument <code class="docutils literal notranslate"><span class="pre">code</span></code> is given, format that code into
+a message instead of using <code class="docutils literal notranslate"><span class="pre">GetLastError()</span></code>.
+(Note that it is also possible to declare and call the <code class="docutils literal notranslate"><span class="pre">GetLastError()</span></code>
+function as usual.)</p>
+</section>
+<section id="ffi-string-ffi-unpack">
+<span id="ffi-unpack"></span><span id="ffi-string"></span><h3><a class="toc-backref" href="#id15" role="doc-backlink">ffi.string(), ffi.unpack()</a><a class="headerlink" href="#ffi-string-ffi-unpack" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.string(cdata, [maxlen])</strong>: return a Python string (or unicode
+string) from the ‘cdata’.</p>
+<ul class="simple">
+<li><p>If ‘cdata’ is a pointer or array of characters or bytes, returns the
+null-terminated string.  The returned string extends until the first
+null character.  The ‘maxlen’ argument limits how far we look for a
+null character.  If ‘cdata’ is an
+array then ‘maxlen’ defaults to its length.  See <code class="docutils literal notranslate"><span class="pre">ffi.unpack()</span></code> below
+for a way to continue past the first null character.  <em>Python 3:</em> this
+returns a <code class="docutils literal notranslate"><span class="pre">bytes</span></code>, not a <code class="docutils literal notranslate"><span class="pre">str</span></code>.</p></li>
+<li><p>If ‘cdata’ is a pointer or array of wchar_t, returns a unicode string
+following the same rules.  <em>New in version 1.11:</em> can also be
+char16_t or char32_t.</p></li>
+<li><p>If ‘cdata’ is a single character or byte or a wchar_t or charN_t,
+returns it as a byte string or unicode string.  (Note that in some
+situation a single wchar_t or char32_t may require a Python unicode
+string of length 2.)</p></li>
+<li><p>If ‘cdata’ is an enum, returns the value of the enumerator as a string.
+If the value is out of range, it is simply returned as the stringified
+integer.</p></li>
+</ul>
+<p><strong>ffi.unpack(cdata, length)</strong>: unpacks an array of C data of the given
+length, returning a Python string/unicode/list.  The ‘cdata’ should be
+a pointer; if it is an array it is first converted to the pointer
+type.  <em>New in version 1.6.</em></p>
+<ul class="simple">
+<li><p>If ‘cdata’ is a pointer to ‘char’, returns a byte string.  It does
+not stop at the first null.  (An equivalent way to do that is
+<code class="docutils literal notranslate"><span class="pre">ffi.buffer(cdata,</span> <span class="pre">length)[:]</span></code>.)</p></li>
+<li><p>If ‘cdata’ is a pointer to ‘wchar_t’, returns a unicode string.
+(‘length’ is measured in number of wchar_t; it is not the size in
+bytes.)  <em>New in version 1.11:</em> can also be char16_t or char32_t.</p></li>
+<li><p>If ‘cdata’ is a pointer to anything else, returns a list, of the
+given ‘length’.  (A slower way to do that is <code class="docutils literal notranslate"><span class="pre">[cdata[i]</span> <span class="pre">for</span> <span class="pre">i</span> <span class="pre">in</span>
+<span class="pre">range(length)]</span></code>.)</p></li>
+</ul>
+</section>
+<section id="ffi-buffer-ffi-from-buffer">
+<span id="ffi-from-buffer"></span><span id="ffi-buffer"></span><h3><a class="toc-backref" href="#id16" role="doc-backlink">ffi.buffer(), ffi.from_buffer()</a><a class="headerlink" href="#ffi-buffer-ffi-from-buffer" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.buffer(cdata, [size])</strong>: return a buffer object that references
+the raw C data pointed to by the given ‘cdata’, of ‘size’ bytes.  What
+Python calls “a buffer”, or more precisely “an object supporting the
+buffer interface”, is an object that represents some raw memory and
+that can be passed around to various built-in or extension functions;
+these built-in functions read from or write to the raw memory directly,
+without needing an extra copy.</p>
+<p>The ‘cdata’ argument
+must be a pointer or an array.  If unspecified, the size of the
+buffer is either the size of what <code class="docutils literal notranslate"><span class="pre">cdata</span></code> points to, or the whole size
+of the array.</p>
+<p>Here are a few examples of where buffer() would be useful:</p>
+<ul class="simple">
+<li><p>use <code class="docutils literal notranslate"><span class="pre">file.write()</span></code> and <code class="docutils literal notranslate"><span class="pre">file.readinto()</span></code> with
+such a buffer (for files opened in binary mode)</p></li>
+<li><p>overwrite the content of a struct: if <code class="docutils literal notranslate"><span class="pre">p</span></code> is a cdata pointing to
+it, use <code class="docutils literal notranslate"><span class="pre">ffi.buffer(p)[:]</span> <span class="pre">=</span> <span class="pre">newcontent</span></code>, where <code class="docutils literal notranslate"><span class="pre">newcontent</span></code> is
+a bytes object (<code class="docutils literal notranslate"><span class="pre">str</span></code> in Python 2).</p></li>
+</ul>
+<p>Remember that like in C, you can use <code class="docutils literal notranslate"><span class="pre">array</span> <span class="pre">+</span> <span class="pre">index</span></code> to get the pointer
+to the index’th item of an array.  (In C you might more naturally write
+<code class="docutils literal notranslate"><span class="pre">&amp;array[index]</span></code>, but that is equivalent.)</p>
+<p>The returned object’s type is not the builtin <code class="docutils literal notranslate"><span class="pre">buffer</span></code> nor <code class="docutils literal notranslate"><span class="pre">memoryview</span></code>
+types, because these types’ API changes too much across Python versions.
+Instead it has the following Python API (a subset of Python 2’s <code class="docutils literal notranslate"><span class="pre">buffer</span></code>)
+in addition to supporting the buffer interface:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">buf[:]</span></code> or <code class="docutils literal notranslate"><span class="pre">bytes(buf)</span></code>: copy data out of the buffer, returning a
+regular byte string (or <code class="docutils literal notranslate"><span class="pre">buf[start:end]</span></code> for a part)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">buf[:]</span> <span class="pre">=</span> <span class="pre">newstr</span></code>: copy data into the buffer (or <code class="docutils literal notranslate"><span class="pre">buf[start:end]</span>
+<span class="pre">=</span> <span class="pre">newstr</span></code>)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">len(buf)</span></code>, <code class="docutils literal notranslate"><span class="pre">buf[index]</span></code>, <code class="docutils literal notranslate"><span class="pre">buf[index]</span> <span class="pre">=</span> <span class="pre">newchar</span></code>: access as a sequence
+of characters.</p></li>
+</ul>
+<p>The buffer object returned by <code class="docutils literal notranslate"><span class="pre">ffi.buffer(cdata)</span></code> keeps alive the
+<code class="docutils literal notranslate"><span class="pre">cdata</span></code> object: if it was originally an owning cdata, then its
+owned memory will not be freed as long as the buffer is alive.</p>
+<p>Python 2/3 compatibility note: you should avoid using <code class="docutils literal notranslate"><span class="pre">str(buf)</span></code>,
+because it gives inconsistent results between Python 2 and Python 3.
+(This is similar to how <code class="docutils literal notranslate"><span class="pre">str()</span></code> gives inconsistent results on regular
+byte strings).  Use <code class="docutils literal notranslate"><span class="pre">buf[:]</span></code> instead.</p>
+<p><em>New in version 1.10:</em> <code class="docutils literal notranslate"><span class="pre">ffi.buffer</span></code> is now the type of the returned
+buffer objects; <code class="docutils literal notranslate"><span class="pre">ffi.buffer()</span></code> actually calls the constructor.</p>
+<p><strong>ffi.from_buffer([cdecl,] python_buffer, require_writable=False)</strong>:
+return an array cdata (by default a <code class="docutils literal notranslate"><span class="pre">&lt;cdata</span> <span class="pre">'char[]'&gt;</span></code>) that
+points to the data of the given Python object, which must support the
+buffer interface.  Note that <code class="docutils literal notranslate"><span class="pre">ffi.from_buffer()</span></code> turns a generic
+Python buffer object into a cdata object, whereas <code class="docutils literal notranslate"><span class="pre">ffi.buffer()</span></code> does
+the opposite conversion.  Both calls don’t actually copy any data.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ffi.from_buffer()</span></code> is meant to be used on objects
+containing large quantities of raw data, like bytearrays
+or <code class="docutils literal notranslate"><span class="pre">array.array</span></code> or numpy
+arrays.  It supports both the old <em>buffer</em> API (in Python 2.x) and the
+new <em>memoryview</em> API.  Note that if you pass a read-only buffer object,
+you still get a regular <code class="docutils literal notranslate"><span class="pre">&lt;cdata</span> <span class="pre">'char[]'&gt;</span></code>; it is your responsibility
+not to write there if the original buffer doesn’t expect you to.
+<em>In particular, never modify byte strings!</em></p>
+<p>The original object is kept alive (and, in case
+of memoryview, locked) as long as the cdata object returned by
+<code class="docutils literal notranslate"><span class="pre">ffi.from_buffer()</span></code> is alive.</p>
+<p>A common use case is calling a C function with some <code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">*</span></code> that
+points to the internal buffer of a Python object; for this case you
+can directly pass <code class="docutils literal notranslate"><span class="pre">ffi.from_buffer(python_buffer)</span></code> as argument to
+the call.</p>
+<p><em>New in version 1.10:</em> the <code class="docutils literal notranslate"><span class="pre">python_buffer</span></code> can be anything supporting
+the buffer/memoryview interface (except unicode strings).  Previously,
+bytearray objects were supported in version 1.7 onwards (careful, if you
+resize the bytearray, the <code class="docutils literal notranslate"><span class="pre">&lt;cdata&gt;</span></code> object will point to freed
+memory); and byte strings were supported in version 1.8 onwards.</p>
+<p><em>New in version 1.12:</em> added the optional <em>first</em> argument <code class="docutils literal notranslate"><span class="pre">cdecl</span></code>, and
+the keyword argument <code class="docutils literal notranslate"><span class="pre">require_writable</span></code>:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">cdecl</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">&quot;char[]&quot;</span></code>, but a different array
+or (from version 1.13) pointer type can be
+specified for the result.  A value like <code class="docutils literal notranslate"><span class="pre">&quot;int[]&quot;</span></code> will return an array of
+ints instead of chars, and its length will be set to the number of ints
+that fit in the buffer (rounded down if the division is not exact).  Values
+like <code class="docutils literal notranslate"><span class="pre">&quot;int[42]&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;int[2][3]&quot;</span></code> will return an array of exactly 42
+(resp. 2-by-3) ints, raising a ValueError if the buffer is too small.  The
+difference between specifying <code class="docutils literal notranslate"><span class="pre">&quot;int[]&quot;</span></code> and using the older code <code class="docutils literal notranslate"><span class="pre">p1</span> <span class="pre">=</span>
+<span class="pre">ffi.from_buffer(x);</span> <span class="pre">p2</span> <span class="pre">=</span> <span class="pre">ffi.cast(&quot;int</span> <span class="pre">*&quot;,</span> <span class="pre">p1)</span></code> is that the older code
+needs to keep <code class="docutils literal notranslate"><span class="pre">p1</span></code> alive as long as <code class="docutils literal notranslate"><span class="pre">p2</span></code> is in use, because only <code class="docutils literal notranslate"><span class="pre">p1</span></code>
+keeps the underlying Python object alive and locked.  (In addition,
+<code class="docutils literal notranslate"><span class="pre">ffi.from_buffer(&quot;int[]&quot;,</span> <span class="pre">x)</span></code> gives better array bound checking.)</p>
+<p><em>New in version 1.13:</em> <code class="docutils literal notranslate"><span class="pre">cdecl</span></code> can be a pointer type.  If it points
+to a struct or union, you can, as usual, write <code class="docutils literal notranslate"><span class="pre">p.field</span></code> instead of
+<code class="docutils literal notranslate"><span class="pre">p[0].field</span></code>.  You can also access <code class="docutils literal notranslate"><span class="pre">p[n]</span></code>; note that CFFI does not
+perform any bounds checking in this case.  Note also that <code class="docutils literal notranslate"><span class="pre">p[0]</span></code> cannot
+be used to keep the buffer alive (unlike what occurs with <code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code>).</p>
+</li>
+<li><p>if <code class="docutils literal notranslate"><span class="pre">require_writable</span></code> is set to True, the function fails if the buffer
+obtained from <code class="docutils literal notranslate"><span class="pre">python_buffer</span></code> is read-only (e.g. if <code class="docutils literal notranslate"><span class="pre">python_buffer</span></code> is
+a byte string).  The exact exception is raised by the object itself, and
+for things like bytes it varies with the Python version, so don’t rely on
+it.  (Before version 1.12, the same effect can be achieved with a hack:
+call <code class="docutils literal notranslate"><span class="pre">ffi.memmove(python_buffer,</span> <span class="pre">b&quot;&quot;,</span> <span class="pre">0)</span></code>.  This has no effect if the
+object is writable, but fails if it is read-only.)  Please keep in mind
+that CFFI does not implement the C keyword <code class="docutils literal notranslate"><span class="pre">const</span></code>: even if you set
+<code class="docutils literal notranslate"><span class="pre">require_writable</span></code> to False explicitly, you still get a regular
+read-write cdata pointer.</p></li>
+</ul>
+<p><em>New in version 1.12:</em> see also <code class="docutils literal notranslate"><span class="pre">ffi.release()</span></code>.</p>
+</section>
+<section id="ffi-memmove">
+<h3><a class="toc-backref" href="#id17" role="doc-backlink">ffi.memmove()</a><a class="headerlink" href="#ffi-memmove" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.memmove(dest, src, n)</strong>: copy <code class="docutils literal notranslate"><span class="pre">n</span></code> bytes from memory area
+<code class="docutils literal notranslate"><span class="pre">src</span></code> to memory area <code class="docutils literal notranslate"><span class="pre">dest</span></code>.  See examples below.  Inspired by the
+C functions <code class="docutils literal notranslate"><span class="pre">memcpy()</span></code> and <code class="docutils literal notranslate"><span class="pre">memmove()</span></code>—like the latter, the
+areas can overlap.  Each of <code class="docutils literal notranslate"><span class="pre">dest</span></code> and <code class="docutils literal notranslate"><span class="pre">src</span></code> can be either a cdata
+pointer or a Python object supporting the buffer/memoryview interface.
+In the case of <code class="docutils literal notranslate"><span class="pre">dest</span></code>, the buffer/memoryview must be writable.
+<em>New in version 1.3.</em>  Examples:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ffi.memmove(myptr,</span> <span class="pre">b&quot;hello&quot;,</span> <span class="pre">5)</span></code> copies the 5 bytes of
+<code class="docutils literal notranslate"><span class="pre">b&quot;hello&quot;</span></code> to the area that <code class="docutils literal notranslate"><span class="pre">myptr</span></code> points to.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ba</span> <span class="pre">=</span> <span class="pre">bytearray(100);</span> <span class="pre">ffi.memmove(ba,</span> <span class="pre">myptr,</span> <span class="pre">100)</span></code> copies 100
+bytes from <code class="docutils literal notranslate"><span class="pre">myptr</span></code> into the bytearray <code class="docutils literal notranslate"><span class="pre">ba</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ffi.memmove(myptr</span> <span class="pre">+</span> <span class="pre">1,</span> <span class="pre">myptr,</span> <span class="pre">100)</span></code> shifts 100 bytes from
+the memory at <code class="docutils literal notranslate"><span class="pre">myptr</span></code> to the memory at <code class="docutils literal notranslate"><span class="pre">myptr</span> <span class="pre">+</span> <span class="pre">1</span></code>.</p></li>
+</ul>
+<p>In versions before 1.10, <code class="docutils literal notranslate"><span class="pre">ffi.from_buffer()</span></code> had restrictions on the
+type of buffer, which made <code class="docutils literal notranslate"><span class="pre">ffi.memmove()</span></code> more general.</p>
+</section>
+<section id="ffi-typeof-ffi-sizeof-ffi-alignof">
+<span id="ffi-alignof"></span><span id="ffi-sizeof"></span><span id="ffi-typeof"></span><h3><a class="toc-backref" href="#id18" role="doc-backlink">ffi.typeof(), ffi.sizeof(), ffi.alignof()</a><a class="headerlink" href="#ffi-typeof-ffi-sizeof-ffi-alignof" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.typeof(“C type” or cdata object)</strong>: return an object of type
+<code class="docutils literal notranslate"><span class="pre">&lt;ctype&gt;</span></code> corresponding to the parsed string, or to the C type of the
+cdata instance.  Usually you don’t need to call this function or to
+explicitly manipulate <code class="docutils literal notranslate"><span class="pre">&lt;ctype&gt;</span></code> objects in your code: any place that
+accepts a C type can receive either a string or a pre-parsed <code class="docutils literal notranslate"><span class="pre">ctype</span></code>
+object (and because of caching of the string, there is no real
+performance difference).  It can still be useful in writing typechecks,
+e.g.:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">myfunction</span><span class="p">(</span><span class="n">ptr</span><span class="p">):</span>
+    <span class="k">assert</span> <span class="n">ffi</span><span class="o">.</span><span class="n">typeof</span><span class="p">(</span><span class="n">ptr</span><span class="p">)</span> <span class="ow">is</span> <span class="n">ffi</span><span class="o">.</span><span class="n">typeof</span><span class="p">(</span><span class="s2">&quot;foo_t*&quot;</span><span class="p">)</span>
+    <span class="o">...</span>
+</pre></div>
+</div>
+<p>Note also that the mapping from strings like <code class="docutils literal notranslate"><span class="pre">&quot;foo_t*&quot;</span></code> to the
+<code class="docutils literal notranslate"><span class="pre">&lt;ctype&gt;</span></code> objects is stored in some internal dictionary.  This
+guarantees that there is only one <code class="docutils literal notranslate"><span class="pre">&lt;ctype</span> <span class="pre">'foo_t</span> <span class="pre">*'&gt;</span></code> object, so you
+can use the <code class="docutils literal notranslate"><span class="pre">is</span></code> operator to compare it.  The downside is that the
+dictionary entries are immortal for now.  In the future, we may add
+transparent reclamation of old, unused entries.  In the meantime, note
+that using strings like <code class="docutils literal notranslate"><span class="pre">&quot;int[%d]&quot;</span> <span class="pre">%</span> <span class="pre">length</span></code> to name a type will
+create many immortal cached entries if called with many different
+lengths.</p>
+<p><strong>ffi.sizeof(“C type” or cdata object)</strong>: return the size of the
+argument in bytes.  The argument can be either a C type, or a cdata object,
+like in the equivalent <code class="docutils literal notranslate"><span class="pre">sizeof</span></code> operator in C.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">array</span> <span class="pre">=</span> <span class="pre">ffi.new(&quot;T[]&quot;,</span> <span class="pre">n)</span></code>, then <code class="docutils literal notranslate"><span class="pre">ffi.sizeof(array)</span></code> returns
+<code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">*</span> <span class="pre">ffi.sizeof(&quot;T&quot;)</span></code>.  <em>New in version 1.9:</em> Similar rules apply for
+structures with a variable-sized array at the end.  More precisely, if
+<code class="docutils literal notranslate"><span class="pre">p</span></code> was returned by <code class="docutils literal notranslate"><span class="pre">ffi.new(&quot;struct</span> <span class="pre">foo</span> <span class="pre">*&quot;,</span> <span class="pre">...)</span></code>, then
+<code class="docutils literal notranslate"><span class="pre">ffi.sizeof(p[0])</span></code> now returns the total allocated size.  In previous
+versions, it used to just return <code class="docutils literal notranslate"><span class="pre">ffi.sizeof(ffi.typeof(p[0]))</span></code>, which
+is the size of the structure ignoring the variable-sized part.  (Note
+that due to alignment, it is possible for <code class="docutils literal notranslate"><span class="pre">ffi.sizeof(p[0])</span></code> to return
+a value smaller than <code class="docutils literal notranslate"><span class="pre">ffi.sizeof(ffi.typeof(p[0]))</span></code>.)</p>
+<p><strong>ffi.alignof(“C type”)</strong>: return the natural alignment size in bytes of
+the argument.  Corresponds to the <code class="docutils literal notranslate"><span class="pre">__alignof__</span></code> operator in GCC.</p>
+</section>
+<section id="ffi-offsetof-ffi-addressof">
+<span id="ffi-addressof"></span><span id="ffi-offsetof"></span><h3><a class="toc-backref" href="#id19" role="doc-backlink">ffi.offsetof(), ffi.addressof()</a><a class="headerlink" href="#ffi-offsetof-ffi-addressof" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.offsetof(“C struct or array type”, *fields_or_indexes)</strong>: return the
+offset within the struct of the given field.  Corresponds to <code class="docutils literal notranslate"><span class="pre">offsetof()</span></code>
+in C.</p>
+<p>You can give several field names in case of nested structures.  You
+can also give numeric values which correspond to array items, in case
+of a pointer or array type.  For example, <code class="docutils literal notranslate"><span class="pre">ffi.offsetof(&quot;int[5]&quot;,</span> <span class="pre">2)</span></code>
+is equal to the size of two integers, as is <code class="docutils literal notranslate"><span class="pre">ffi.offsetof(&quot;int</span> <span class="pre">*&quot;,</span> <span class="pre">2)</span></code>.</p>
+<p><strong>ffi.addressof(cdata, *fields_or_indexes)</strong>: limited equivalent to
+the ‘&amp;’ operator in C:</p>
+<p>1. <code class="docutils literal notranslate"><span class="pre">ffi.addressof(&lt;cdata</span> <span class="pre">'struct-or-union'&gt;)</span></code> returns a cdata that
+is a pointer to this struct or union.  The returned pointer is only
+valid as long as the original <code class="docutils literal notranslate"><span class="pre">cdata</span></code> object is; be sure to keep it
+alive if it was obtained directly from <code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code>.</p>
+<p>2. <code class="docutils literal notranslate"><span class="pre">ffi.addressof(&lt;cdata&gt;,</span> <span class="pre">field-or-index...)</span></code> returns the address
+of a field or array item inside the given structure or array.  In case
+of nested structures or arrays, you can give more than one field or
+index to look recursively.  Note that <code class="docutils literal notranslate"><span class="pre">ffi.addressof(array,</span> <span class="pre">index)</span></code>
+can also be expressed as <code class="docutils literal notranslate"><span class="pre">array</span> <span class="pre">+</span> <span class="pre">index</span></code>: this is true both in CFFI
+and in C, where <code class="docutils literal notranslate"><span class="pre">&amp;array[index]</span></code> is just <code class="docutils literal notranslate"><span class="pre">array</span> <span class="pre">+</span> <span class="pre">index</span></code>.</p>
+<p>3. <code class="docutils literal notranslate"><span class="pre">ffi.addressof(&lt;library&gt;,</span> <span class="pre">&quot;name&quot;)</span></code> returns the address of the
+named function or global variable from the given library object.
+For functions, it returns a regular cdata
+object containing a pointer to the function.  Note that in API
+mode, this is not the same as just writing <cite>lib.funcname</cite>: the latter
+returns a special object that (before version 1.17) can
+mostly only be called.  <em>New in version 1.17:</em> you can now use
+<cite>lib.funcname</cite> in many places where a <cite>&lt;cdata&gt;</cite> object was required,
+so using <cite>ffi.addressof(lib, “funcname”)</cite> is generally not needed any
+more.  For example, you can now pass <cite>lib.funcname</cite> as a callback to
+a C function call, or write it inside a C structure field of the
+correct pointer-to-function type, or use <cite>ffi.cast()</cite> or
+<cite>ffi.typeof()</cite> on it.</p>
+<p>Note that the case 1. cannot be used to take the address of a
+primitive or pointer, but only a struct or union.  It would be
+difficult to implement because only structs and unions are internally
+stored as an indirect pointer to the data.  If you need a C int whose
+address can be taken, use <code class="docutils literal notranslate"><span class="pre">ffi.new(&quot;int[1]&quot;)</span></code> in the first place;
+similarly, for a pointer, use <code class="docutils literal notranslate"><span class="pre">ffi.new(&quot;foo_t</span> <span class="pre">*[1]&quot;)</span></code>.</p>
+</section>
+<section id="ffi-cdata-ffi-ctype">
+<span id="ffi-ctype"></span><span id="ffi-cdata"></span><h3><a class="toc-backref" href="#id20" role="doc-backlink">ffi.CData, ffi.CType</a><a class="headerlink" href="#ffi-cdata-ffi-ctype" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.CData, ffi.CType</strong>: the Python type of the objects referred to
+as <code class="docutils literal notranslate"><span class="pre">&lt;cdata&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;ctype&gt;</span></code> in the rest of this document.  Note
+that some cdata objects may be actually of a subclass of
+<code class="docutils literal notranslate"><span class="pre">ffi.CData</span></code>, and similarly with ctype, so you should check with
+<code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">isinstance(x,</span> <span class="pre">ffi.CData)</span></code>.  Also, <code class="docutils literal notranslate"><span class="pre">&lt;ctype&gt;</span></code> objects have
+a number of attributes for introspection: <code class="docutils literal notranslate"><span class="pre">kind</span></code> and <code class="docutils literal notranslate"><span class="pre">cname</span></code> are
+always present, and depending on the kind they may also have
+<code class="docutils literal notranslate"><span class="pre">item</span></code>, <code class="docutils literal notranslate"><span class="pre">length</span></code>, <code class="docutils literal notranslate"><span class="pre">fields</span></code>, <code class="docutils literal notranslate"><span class="pre">args</span></code>, <code class="docutils literal notranslate"><span class="pre">result</span></code>, <code class="docutils literal notranslate"><span class="pre">ellipsis</span></code>,
+<code class="docutils literal notranslate"><span class="pre">abi</span></code>, <code class="docutils literal notranslate"><span class="pre">elements</span></code> and <code class="docutils literal notranslate"><span class="pre">relements</span></code>.</p>
+<p><em>New in version 1.10:</em> <code class="docutils literal notranslate"><span class="pre">ffi.buffer</span></code> is now <a class="reference external" href="#ffi-buffer">a type</a> as well.</p>
+</section>
+<section id="ffi-gc">
+<span id="id4"></span><h3><a class="toc-backref" href="#id21" role="doc-backlink">ffi.gc()</a><a class="headerlink" href="#ffi-gc" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.gc(cdata, destructor, size=0)</strong>:
+return a new cdata object that points to the
+same data.  Later, when this new cdata object is garbage-collected,
+<code class="docutils literal notranslate"><span class="pre">destructor(old_cdata_object)</span></code> will be called.  Example of usage:
+<code class="docutils literal notranslate"><span class="pre">ptr</span> <span class="pre">=</span> <span class="pre">ffi.gc(lib.custom_malloc(42),</span> <span class="pre">lib.custom_free)</span></code>.
+Note that like objects
+returned by <code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code>, the returned pointer objects have <em>ownership</em>,
+which means the destructor is called as soon as <em>this</em> exact returned
+object is garbage-collected.</p>
+<p><em>New in version 1.12:</em> see also <code class="docutils literal notranslate"><span class="pre">ffi.release()</span></code>.</p>
+<p><strong>ffi.gc(ptr, None, size=0)</strong>:
+removes the ownership on a object returned by a
+regular call to <code class="docutils literal notranslate"><span class="pre">ffi.gc</span></code>, and no destructor will be called when it
+is garbage-collected.  The object is modified in-place, and the
+function returns <code class="docutils literal notranslate"><span class="pre">None</span></code>.  <em>New in version 1.7: ffi.gc(ptr, None)</em></p>
+<p>Note that <code class="docutils literal notranslate"><span class="pre">ffi.gc()</span></code> should be avoided for limited resources, or (with
+cffi below 1.11) for large memory allocations.  This is particularly
+true on PyPy: its GC does not know how much memory or how many resources
+the returned <code class="docutils literal notranslate"><span class="pre">ptr</span></code> holds.  It will only run its GC when enough memory
+it knows about has been allocated (and thus run the destructor possibly
+later than you would expect).  Moreover, the destructor is called in
+whatever thread PyPy is at that moment, which might be a problem for
+some C libraries.  In these cases, consider writing a wrapper class with
+custom <code class="docutils literal notranslate"><span class="pre">__enter__()</span></code> and <code class="docutils literal notranslate"><span class="pre">__exit__()</span></code> methods, allocating and
+freeing the C data at known points in time, and using it in a <code class="docutils literal notranslate"><span class="pre">with</span></code>
+statement.  In cffi 1.12, see also <code class="docutils literal notranslate"><span class="pre">ffi.release()</span></code>.</p>
+<p><em>New in version 1.11:</em> the <code class="docutils literal notranslate"><span class="pre">size</span></code> argument.  If given, this should be
+an estimate of the size (in bytes) that <code class="docutils literal notranslate"><span class="pre">ptr</span></code> keeps alive.  This
+information is passed on to the garbage collector, fixing part of the
+problem described above.  The <code class="docutils literal notranslate"><span class="pre">size</span></code> argument is most important on
+PyPy; on CPython, it is ignored so far, but in the future it could be
+used to trigger more eagerly the cyclic reference GC, too (see CPython
+<a class="reference external" href="http://bugs.python.org/issue31105">issue 31105</a>).</p>
+<p>The form <code class="docutils literal notranslate"><span class="pre">ffi.gc(ptr,</span> <span class="pre">None,</span> <span class="pre">size=0)</span></code> can be called with a negative
+<code class="docutils literal notranslate"><span class="pre">size</span></code>, to cancel the estimate.  It is not mandatory, though:
+nothing gets out of sync if the size estimates do not match.  It only
+makes the next GC start more or less early.</p>
+<p>Note that if you have several <code class="docutils literal notranslate"><span class="pre">ffi.gc()</span></code> objects, the corresponding
+destructors will be called in a random order.  If you need a particular
+order, see the discussion in <a class="reference external" href="https://foss.heptapod.net/pypy/cffi/-/issues/340">issue 340</a>.</p>
+</section>
+<section id="ffi-new-handle-ffi-from-handle">
+<span id="ffi-from-handle"></span><span id="ffi-new-handle"></span><h3><a class="toc-backref" href="#id22" role="doc-backlink">ffi.new_handle(), ffi.from_handle()</a><a class="headerlink" href="#ffi-new-handle-ffi-from-handle" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.new_handle(python_object)</strong>: return a non-NULL cdata of type
+<code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code> that contains an opaque reference to <code class="docutils literal notranslate"><span class="pre">python_object</span></code>.  You
+can pass it around to C functions or store it into C structures.  Later,
+you can use <strong>ffi.from_handle(p)</strong> to retrieve the original
+<code class="docutils literal notranslate"><span class="pre">python_object</span></code> from a value with the same <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code> pointer.
+<em>Calling ffi.from_handle(p) is invalid and will likely crash if
+the cdata object returned by new_handle() is not kept alive!</em></p>
+<p>See a <a class="reference internal" href="#typical-usage-example">typical usage example</a> below.</p>
+<p>(In case you are wondering, this <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code> is not the <code class="docutils literal notranslate"><span class="pre">PyObject</span> <span class="pre">*</span></code>
+pointer.  This wouldn’t make sense on PyPy anyway.)</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">ffi.new_handle()/from_handle()</span></code> functions <em>conceptually</em> work
+like this:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">new_handle()</span></code> returns cdata objects that contains references to
+the Python objects; we call them collectively the “handle” cdata
+objects.  The <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code> value in these handle cdata objects are
+random but unique.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">from_handle(p)</span></code> searches all live “handle” cdata objects for the
+one that has the same value <code class="docutils literal notranslate"><span class="pre">p</span></code> as its <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code> value.  It then
+returns the Python object referenced by that handle cdata object.
+If none is found, you get “undefined behavior” (i.e. crashes).</p></li>
+</ul>
+<p>The “handle” cdata object keeps the Python object alive, similar to
+how <code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code> returns a cdata object that keeps a piece of memory
+alive.  If the handle cdata object <em>itself</em> is not alive any more,
+then the association <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span> <span class="pre">-&gt;</span> <span class="pre">python_object</span></code> is dead and
+<code class="docutils literal notranslate"><span class="pre">from_handle()</span></code> will crash.</p>
+<p><em>New in version 1.4:</em> two calls to <code class="docutils literal notranslate"><span class="pre">new_handle(x)</span></code> are guaranteed to
+return cdata objects with different <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code> values, even with the
+same <code class="docutils literal notranslate"><span class="pre">x</span></code>.  This is a useful feature that avoids issues with unexpected
+duplicates in the following trick: if you need to keep alive the
+“handle” until explicitly asked to free it, but don’t have a natural
+Python-side place to attach it to, then the easiest is to <code class="docutils literal notranslate"><span class="pre">add()</span></code> it
+to a global set.  It can later be removed from the set by
+<code class="docutils literal notranslate"><span class="pre">global_set.discard(p)</span></code>, with <code class="docutils literal notranslate"><span class="pre">p</span></code> any cdata object whose <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code>
+value compares equal.</p>
+<p id="typical-usage-example">Usage example: suppose you have a C library where you must call a
+<code class="docutils literal notranslate"><span class="pre">lib.process_document()</span></code> function which invokes some callback.  The
+<code class="docutils literal notranslate"><span class="pre">process_document()</span></code> function receives a pointer to a callback and a
+<code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code> argument.  The callback is then invoked with the <code class="docutils literal notranslate"><span class="pre">void</span>
+<span class="pre">*data</span></code> argument that is equal to the provided value.  In this typical
+case, you can implement it like this (out-of-line API mode):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">MyDocument</span><span class="p">:</span>
+    <span class="o">...</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">process</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">h</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new_handle</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+        <span class="n">lib</span><span class="o">.</span><span class="n">process_document</span><span class="p">(</span><span class="n">lib</span><span class="o">.</span><span class="n">my_callback</span><span class="p">,</span>   <span class="c1"># the callback</span>
+                             <span class="n">h</span><span class="p">,</span>                 <span class="c1"># &#39;void *data&#39;</span>
+                             <span class="n">args</span><span class="o">...</span><span class="p">)</span>
+        <span class="c1"># &#39;h&#39; stays alive until here, which means that the</span>
+        <span class="c1"># ffi.from_handle() done in my_callback() during</span>
+        <span class="c1"># the call to process_document() is safe</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">callback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arg1</span><span class="p">,</span> <span class="n">arg2</span><span class="p">):</span>
+        <span class="o">...</span>
+
+<span class="c1"># the actual callback is this one-liner global function:</span>
+<span class="nd">@ffi</span><span class="o">.</span><span class="n">def_extern</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_callback</span><span class="p">(</span><span class="n">arg1</span><span class="p">,</span> <span class="n">arg2</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">ffi</span><span class="o">.</span><span class="n">from_handle</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">callback</span><span class="p">(</span><span class="n">arg1</span><span class="p">,</span> <span class="n">arg2</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="ffi-dlopen-ffi-dlclose">
+<span id="ffi-dlclose"></span><span id="ffi-dlopen"></span><h3><a class="toc-backref" href="#id23" role="doc-backlink">ffi.dlopen(), ffi.dlclose()</a><a class="headerlink" href="#ffi-dlopen-ffi-dlclose" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.dlopen(libpath, [flags])</strong>: opens and returns a “handle” to a
+dynamic library, as a <code class="docutils literal notranslate"><span class="pre">&lt;lib&gt;</span></code> object.  See <a class="reference external" href="cdef.html#loading-libraries">Preparing and
+Distributing modules</a>.</p>
+<p><strong>ffi.dlclose(lib)</strong>: explicitly closes a <code class="docutils literal notranslate"><span class="pre">&lt;lib&gt;</span></code> object returned
+by <code class="docutils literal notranslate"><span class="pre">ffi.dlopen()</span></code>.</p>
+<p><strong>ffi.RLTD_…</strong>: constants: flags for <code class="docutils literal notranslate"><span class="pre">ffi.dlopen()</span></code>.</p>
+</section>
+<section id="ffi-new-allocator">
+<h3><a class="toc-backref" href="#id24" role="doc-backlink">ffi.new_allocator()</a><a class="headerlink" href="#ffi-new-allocator" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.new_allocator(alloc=None, free=None, should_clear_after_alloc=True)</strong>:
+returns a new allocator.  An “allocator” is a callable that behaves like
+<code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code> but uses the provided low-level <code class="docutils literal notranslate"><span class="pre">alloc</span></code> and <code class="docutils literal notranslate"><span class="pre">free</span></code>
+functions.  <em>New in version 1.2.</em></p>
+<p><code class="docutils literal notranslate"><span class="pre">alloc()</span></code> is invoked with the size as sole argument.  If it returns
+NULL, a MemoryError is raised.  Later, if <code class="docutils literal notranslate"><span class="pre">free</span></code> is not None, it will
+be called with the result of <code class="docutils literal notranslate"><span class="pre">alloc()</span></code> as argument.  Both can be either
+Python function or directly C functions.  If only <code class="docutils literal notranslate"><span class="pre">free</span></code> is None, then no
+free function is called.  If both <code class="docutils literal notranslate"><span class="pre">alloc</span></code> and <code class="docutils literal notranslate"><span class="pre">free</span></code> are None, the
+default alloc/free combination is used.  (In other words, the call
+<code class="docutils literal notranslate"><span class="pre">ffi.new(*args)</span></code> is equivalent to <code class="docutils literal notranslate"><span class="pre">ffi.new_allocator()(*args)</span></code>.)</p>
+<p>If <code class="docutils literal notranslate"><span class="pre">should_clear_after_alloc</span></code> is set to False, then the memory
+returned by <code class="docutils literal notranslate"><span class="pre">alloc()</span></code> is assumed to be already cleared (or you are
+fine with garbage); otherwise CFFI will clear it.  Example: for
+performance, if you are using <code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code> to allocate large chunks of
+memory where the initial content can be left uninitialized, you can do:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># at module level</span>
+<span class="n">new_nonzero</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new_allocator</span><span class="p">(</span><span class="n">should_clear_after_alloc</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="c1"># then replace `p = ffi.new(&quot;char[]&quot;, bigsize)` with:</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">new_nonzero</span><span class="p">(</span><span class="s2">&quot;char[]&quot;</span><span class="p">,</span> <span class="n">bigsize</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>NOTE:</strong> the following is a general warning that applies particularly
+(but not only) to PyPy versions 5.6 or older (PyPy &gt; 5.6 attempts to
+account for the memory returned by <code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code> or a custom allocator;
+and CPython uses reference counting).  If you do large allocations, then
+there is no hard guarantee about when the memory will be freed.  You
+should avoid both <code class="docutils literal notranslate"><span class="pre">new()</span></code> and <code class="docutils literal notranslate"><span class="pre">new_allocator()()</span></code> if you want to be
+sure that the memory is promptly released, e.g. before you allocate more
+of it.</p>
+<p>An alternative is to declare and call the C <code class="docutils literal notranslate"><span class="pre">malloc()</span></code> and <code class="docutils literal notranslate"><span class="pre">free()</span></code>
+functions, or some variant like <code class="docutils literal notranslate"><span class="pre">mmap()</span></code> and <code class="docutils literal notranslate"><span class="pre">munmap()</span></code>.  Then you
+control exactly when the memory is allocated and freed.  For example,
+add these two lines to your existing <code class="docutils literal notranslate"><span class="pre">ffibuilder.cdef()</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">void</span> <span class="o">*</span><span class="n">malloc</span><span class="p">(</span><span class="n">size_t</span> <span class="n">size</span><span class="p">);</span>
+<span class="n">void</span> <span class="n">free</span><span class="p">(</span><span class="n">void</span> <span class="o">*</span><span class="n">ptr</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>and then call these two functions manually:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">p</span> <span class="o">=</span> <span class="n">lib</span><span class="o">.</span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span> <span class="o">*</span> <span class="n">ffi</span><span class="o">.</span><span class="n">sizeof</span><span class="p">(</span><span class="s2">&quot;int&quot;</span><span class="p">))</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">my_array</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="s2">&quot;int *&quot;</span><span class="p">,</span> <span class="n">p</span><span class="p">)</span>
+    <span class="o">...</span>
+<span class="k">finally</span><span class="p">:</span>
+    <span class="n">lib</span><span class="o">.</span><span class="n">free</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>In cffi version 1.12 you can indeed use <code class="docutils literal notranslate"><span class="pre">ffi.new_allocator()</span></code> but use the
+<code class="docutils literal notranslate"><span class="pre">with</span></code> statement (see <code class="docutils literal notranslate"><span class="pre">ffi.release()</span></code>) to force the free function to be
+called at a known point.  The above is equivalent to this code:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">my_new</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new_allocator</span><span class="p">(</span><span class="n">lib</span><span class="o">.</span><span class="n">malloc</span><span class="p">,</span> <span class="n">lib</span><span class="o">.</span><span class="n">free</span><span class="p">)</span>  <span class="c1"># at global level</span>
+<span class="o">...</span>
+<span class="k">with</span> <span class="n">my_new</span><span class="p">(</span><span class="s2">&quot;int[]&quot;</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span> <span class="k">as</span> <span class="n">my_array</span><span class="p">:</span>
+    <span class="o">...</span>
+</pre></div>
+</div>
+<p><strong>Warning:</strong> due to a bug, <code class="docutils literal notranslate"><span class="pre">p</span> <span class="pre">=</span> <span class="pre">ffi.new_allocator(..)(&quot;struct-or-union</span> <span class="pre">*&quot;)</span></code>
+might not follow the rule that either <code class="docutils literal notranslate"><span class="pre">p</span></code> or <code class="docutils literal notranslate"><span class="pre">p[0]</span></code> keeps the memory
+alive, which holds for the normal <code class="docutils literal notranslate"><span class="pre">ffi.new(&quot;struct-or-union</span> <span class="pre">*&quot;)</span></code> allocator.
+It may sometimes be the case that if there is only a reference to <code class="docutils literal notranslate"><span class="pre">p[0]</span></code>,
+the memory is freed.  The cause is that the rule doesn’t hold for
+<code class="docutils literal notranslate"><span class="pre">ffi.gc()</span></code>, which is sometimes used in the implementation of
+<code class="docutils literal notranslate"><span class="pre">ffi.new_allocator()()</span></code>; this might be fixed in a future release.</p>
+</section>
+<section id="ffi-release-and-the-context-manager">
+<span id="ffi-release"></span><h3><a class="toc-backref" href="#id25" role="doc-backlink">ffi.release() and the context manager</a><a class="headerlink" href="#ffi-release-and-the-context-manager" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.release(cdata)</strong>: release the resources held by a cdata object from
+<code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code>, <code class="docutils literal notranslate"><span class="pre">ffi.gc()</span></code>, <code class="docutils literal notranslate"><span class="pre">ffi.from_buffer()</span></code> or
+<code class="docutils literal notranslate"><span class="pre">ffi.new_allocator()()</span></code>.  The cdata object must not be used afterwards.
+The normal Python destructor of the cdata object releases the same resources,
+but this allows the releasing to occur at a known time, as opposed as at an
+unspecified point in the future.
+<em>New in version 1.12.</em></p>
+<p><code class="docutils literal notranslate"><span class="pre">ffi.release(cdata)</span></code> is equivalent to <code class="docutils literal notranslate"><span class="pre">cdata.__exit__()</span></code>, which means that
+you can use the <code class="docutils literal notranslate"><span class="pre">with</span></code> statement to ensure that the cdata is released at the
+end of a block (in version 1.12 and above):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">ffi</span><span class="o">.</span><span class="n">from_buffer</span><span class="p">(</span><span class="o">...</span><span class="p">)</span> <span class="k">as</span> <span class="n">p</span><span class="p">:</span>
+    <span class="n">do</span> <span class="n">something</span> <span class="k">with</span> <span class="n">p</span>
+</pre></div>
+</div>
+<p>The effect is more precisely as follows:</p>
+<ul class="simple">
+<li><p>on an object returned from <code class="docutils literal notranslate"><span class="pre">ffi.gc(destructor)</span></code>, <code class="docutils literal notranslate"><span class="pre">ffi.release()</span></code> will
+cause the <code class="docutils literal notranslate"><span class="pre">destructor</span></code> to be called immediately.</p></li>
+<li><p>on an object returned from a custom allocator, the custom free function
+is called immediately.</p></li>
+<li><p>on CPython, <code class="docutils literal notranslate"><span class="pre">ffi.from_buffer(buf)</span></code> locks the buffer, so <code class="docutils literal notranslate"><span class="pre">ffi.release()</span></code>
+can be used to unlock it at a known time.  On PyPy, there is no locking
+(so far); the effect of <code class="docutils literal notranslate"><span class="pre">ffi.release()</span></code> is limited to removing the link,
+allowing the original buffer object to be garbage-collected even if the
+cdata object stays alive.</p></li>
+<li><p>on CPython this method has no effect (so far) on objects returned by
+<code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code>, because the memory is allocated inline with the cdata object
+and cannot be freed independently.  It might be fixed in future releases of
+cffi.</p></li>
+<li><p>on PyPy, <code class="docutils literal notranslate"><span class="pre">ffi.release()</span></code> frees the <code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code> memory immediately.  It is
+useful because otherwise the memory is kept alive until the next GC occurs.
+If you allocate large amounts of memory with <code class="docutils literal notranslate"><span class="pre">ffi.new()</span></code> and don’t free
+them with <code class="docutils literal notranslate"><span class="pre">ffi.release()</span></code>, PyPy (&gt;= 5.7) runs its GC more often to
+compensate, so the total memory allocated should be kept within bounds
+anyway; but calling <code class="docutils literal notranslate"><span class="pre">ffi.release()</span></code> explicitly should improve performance
+by reducing the frequency of GC runs.</p></li>
+</ul>
+<p>After <code class="docutils literal notranslate"><span class="pre">ffi.release(x)</span></code>, do not use anything pointed to by <code class="docutils literal notranslate"><span class="pre">x</span></code> any longer.
+As an exception to this rule, you can call <code class="docutils literal notranslate"><span class="pre">ffi.release(x)</span></code> several times
+for the exact same cdata object <code class="docutils literal notranslate"><span class="pre">x</span></code>; the calls after the first one are
+ignored.</p>
+</section>
+<section id="ffi-init-once">
+<h3><a class="toc-backref" href="#id26" role="doc-backlink">ffi.init_once()</a><a class="headerlink" href="#ffi-init-once" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.init_once(function, tag)</strong>: run <code class="docutils literal notranslate"><span class="pre">function()</span></code> once.  The
+<code class="docutils literal notranslate"><span class="pre">tag</span></code> should be a primitive object, like a string, that identifies
+the function: <code class="docutils literal notranslate"><span class="pre">function()</span></code> is only called the first time we see the
+<code class="docutils literal notranslate"><span class="pre">tag</span></code>.  The return value of <code class="docutils literal notranslate"><span class="pre">function()</span></code> is remembered and
+returned by the current and all future <code class="docutils literal notranslate"><span class="pre">init_once()</span></code> with the same
+tag.  If <code class="docutils literal notranslate"><span class="pre">init_once()</span></code> is called from multiple threads in parallel,
+all calls block until the execution of <code class="docutils literal notranslate"><span class="pre">function()</span></code> is done.  If
+<code class="docutils literal notranslate"><span class="pre">function()</span></code> raises an exception, it is propagated and nothing is
+cached (i.e. <code class="docutils literal notranslate"><span class="pre">function()</span></code> will be called again, in case we catch the
+exception and try <code class="docutils literal notranslate"><span class="pre">init_once()</span></code> again).  <em>New in version 1.4.</em></p>
+<p>Example:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">_xyz_cffi</span><span class="w"> </span><span class="kn">import</span> <span class="n">ffi</span><span class="p">,</span> <span class="n">lib</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">initlib</span><span class="p">():</span>
+    <span class="n">lib</span><span class="o">.</span><span class="n">init_my_library</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_new_foo</span><span class="p">():</span>
+    <span class="n">ffi</span><span class="o">.</span><span class="n">init_once</span><span class="p">(</span><span class="n">initlib</span><span class="p">,</span> <span class="s2">&quot;init&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">lib</span><span class="o">.</span><span class="n">make_foo</span><span class="p">()</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">init_once()</span></code> is optimized to run very quickly if <code class="docutils literal notranslate"><span class="pre">function()</span></code> has
+already been called.  (On PyPy, the cost is zero—the JIT usually
+removes everything in the machine code it produces.)</p>
+<p><em>Note:</em> one <a class="reference external" href="https://foss.heptapod.net/pypy/cffi/-/issues/233">motivation</a> for <code class="docutils literal notranslate"><span class="pre">init_once()</span></code> is the CPython notion of
+“subinterpreters” in the embedded case.  If you are using the
+out-of-line API mode, <code class="docutils literal notranslate"><span class="pre">function()</span></code> is called only once even in the
+presence of multiple subinterpreters, and its return value is shared
+among all subinterpreters.  The goal is to mimic the way traditional
+CPython C extension modules have their init code executed only once in
+total even if there are subinterpreters.  In the example above, the C
+function <code class="docutils literal notranslate"><span class="pre">init_my_library()</span></code> is called once in total, not once per
+subinterpreter.  For this reason, avoid Python-level side-effects in
+<code class="docutils literal notranslate"><span class="pre">function()</span></code> (as they will only be applied in the first
+subinterpreter to run); instead, return a value, as in the following
+example:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">init_get_max</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">lib</span><span class="o">.</span><span class="n">initialize_once_and_get_some_maximum_number</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">process</span><span class="p">(</span><span class="n">i</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">i</span> <span class="o">&gt;</span> <span class="n">ffi</span><span class="o">.</span><span class="n">init_once</span><span class="p">(</span><span class="n">init_get_max</span><span class="p">,</span> <span class="s2">&quot;max&quot;</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">IndexError</span><span class="p">(</span><span class="s2">&quot;index too large!&quot;</span><span class="p">)</span>
+    <span class="o">...</span>
+</pre></div>
+</div>
+</section>
+<section id="ffi-getctype-ffi-list-types">
+<span id="ffi-list-types"></span><span id="ffi-getctype"></span><h3><a class="toc-backref" href="#id27" role="doc-backlink">ffi.getctype(), ffi.list_types()</a><a class="headerlink" href="#ffi-getctype-ffi-list-types" title="Link to this heading">¶</a></h3>
+<p><strong>ffi.getctype(“C type” or &lt;ctype&gt;, extra=””)</strong>: return the string
+representation of the given C type.  If non-empty, the “extra” string is
+appended (or inserted at the right place in more complicated cases); it
+can be the name of a variable to declare, or an extra part of the type
+like <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;[5]&quot;</span></code>.  For example
+<code class="docutils literal notranslate"><span class="pre">ffi.getctype(ffi.typeof(x),</span> <span class="pre">&quot;*&quot;)</span></code> returns the string representation
+of the C type “pointer to the same type than x”; and
+<code class="docutils literal notranslate"><span class="pre">ffi.getctype(&quot;char[80]&quot;,</span> <span class="pre">&quot;a&quot;)</span> <span class="pre">==</span> <span class="pre">&quot;char</span> <span class="pre">a[80]&quot;</span></code>.</p>
+<p><strong>ffi.list_types()</strong>: Returns the user type names known to this FFI
+instance.  This returns a tuple containing three lists of names:
+<code class="docutils literal notranslate"><span class="pre">(typedef_names,</span> <span class="pre">names_of_structs,</span> <span class="pre">names_of_unions)</span></code>.  <em>New in
+version 1.6.</em></p>
+</section>
+</section>
+<section id="conversions">
+<h2><a class="toc-backref" href="#id28" role="doc-backlink">Conversions</a><a class="headerlink" href="#conversions" title="Link to this heading">¶</a></h2>
+<p>This section documents all the conversions that are allowed when
+<em>writing into</em> a C data structure (or passing arguments to a function
+call), and <em>reading from</em> a C data structure (or getting the result of a
+function call).  The last column gives the type-specific operations
+allowed.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>C type</p></th>
+<th class="head"><p>writing into</p></th>
+<th class="head"><p>reading from</p></th>
+<th class="head"><p>other operations</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>integers
+and enums
+<cite>[5]</cite></p></td>
+<td><p>an integer or anything
+on which int() works
+(but not a float!).
+Must be within range.</p></td>
+<td><p>a Python int or
+long, depending
+on the type
+(ver. 1.10: or a
+bool)</p></td>
+<td><p>int(), bool()
+<cite>[6]</cite>,
+<code class="docutils literal notranslate"><span class="pre">&lt;</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">char</span></code></p></td>
+<td><p>a string of length 1
+or another &lt;cdata char&gt;</p></td>
+<td><p>a string of
+length 1</p></td>
+<td><p>int(), bool(),
+<code class="docutils literal notranslate"><span class="pre">&lt;</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">wchar_t</span></code>,
+<code class="docutils literal notranslate"><span class="pre">char16_t</span></code>,
+<code class="docutils literal notranslate"><span class="pre">char32_t</span></code>
+<cite>[8]</cite></p></td>
+<td><p>a unicode of length 1
+(or maybe 2 if
+surrogates) or
+another similar &lt;cdata&gt;</p></td>
+<td><p>a unicode of
+length 1
+(or maybe 2 if
+surrogates)</p></td>
+<td><p>int(),
+bool(), <code class="docutils literal notranslate"><span class="pre">&lt;</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">float</span></code>,
+<code class="docutils literal notranslate"><span class="pre">double</span></code></p></td>
+<td><p>a float or anything on
+which float() works</p></td>
+<td><p>a Python float</p></td>
+<td><p>float(), int(),
+bool(), <code class="docutils literal notranslate"><span class="pre">&lt;</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">long</span> <span class="pre">double</span></code></p></td>
+<td><p>another &lt;cdata&gt; with
+a <code class="docutils literal notranslate"><span class="pre">long</span> <span class="pre">double</span></code>, or
+anything on which
+float() works</p></td>
+<td><p>a &lt;cdata&gt;, to
+avoid loosing
+precision <cite>[3]</cite></p></td>
+<td><p>float(), int(),
+bool()</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">float</span></code>
+<code class="docutils literal notranslate"><span class="pre">_Complex</span></code>,
+<code class="docutils literal notranslate"><span class="pre">double</span></code>
+<code class="docutils literal notranslate"><span class="pre">_Complex</span></code></p></td>
+<td><p>a complex number
+or anything on which
+complex() works</p></td>
+<td><p>a Python complex
+number</p></td>
+<td><p>complex(),
+bool()
+<cite>[7]</cite></p></td>
+</tr>
+<tr class="row-even"><td><p>pointers</p></td>
+<td><p>another &lt;cdata&gt; with
+a compatible type (i.e.
+same type
+or <code class="docutils literal notranslate"><span class="pre">void*</span></code>, or as an
+array instead) <cite>[1]</cite></p></td>
+<td rowspan="4"><p>a &lt;cdata&gt;</p></td>
+<td rowspan="2"><p><code class="docutils literal notranslate"><span class="pre">[]</span></code> <cite>[4]</cite>,
+<code class="docutils literal notranslate"><span class="pre">+</span></code>, <code class="docutils literal notranslate"><span class="pre">-</span></code>,
+bool()</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">*</span></code></p></td>
+<td><p>another &lt;cdata&gt; with
+any pointer or array
+type, or <cite>[9]</cite></p></td>
+</tr>
+<tr class="row-even"><td><p>pointers to
+structure or
+union</p></td>
+<td><p>same as pointers</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[]</span></code>, <code class="docutils literal notranslate"><span class="pre">+</span></code>,
+<code class="docutils literal notranslate"><span class="pre">-</span></code>, bool(),
+and read/write
+struct fields</p></td>
+</tr>
+<tr class="row-odd"><td><p>function
+pointers</p></td>
+<td><p>same as pointers,
+or <cite>[9]</cite></p></td>
+<td><p>bool(),
+call <cite>[2]</cite></p></td>
+</tr>
+<tr class="row-even"><td><p>arrays</p></td>
+<td><p>a list or tuple of
+items</p></td>
+<td rowspan="3"><p>a &lt;cdata&gt;</p></td>
+<td><p>len(), iter(),
+<code class="docutils literal notranslate"><span class="pre">[]</span></code> <cite>[4]</cite>,
+<code class="docutils literal notranslate"><span class="pre">+</span></code>, <code class="docutils literal notranslate"><span class="pre">-</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">char[]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">un/signed</span></code>
+<code class="docutils literal notranslate"><span class="pre">char[]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">_Bool[]</span></code></p></td>
+<td><p>same as arrays, or a
+Python byte string</p></td>
+<td><p>len(), iter(),
+<code class="docutils literal notranslate"><span class="pre">[]</span></code>, <code class="docutils literal notranslate"><span class="pre">+</span></code>,
+<code class="docutils literal notranslate"><span class="pre">-</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">wchar_t[]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">char16_t[]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">char32_t[]</span></code></p></td>
+<td><p>same as arrays, or a
+Python unicode string</p></td>
+<td><p>len(), iter(),
+<code class="docutils literal notranslate"><span class="pre">[]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">+</span></code>, <code class="docutils literal notranslate"><span class="pre">-</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>structure</p></td>
+<td><p>a list or tuple or
+dict of the field
+values, or a same-type
+&lt;cdata&gt;</p></td>
+<td rowspan="2"><p>a &lt;cdata&gt;</p></td>
+<td><p>read/write
+fields</p></td>
+</tr>
+<tr class="row-even"><td><p>union</p></td>
+<td><p>same as struct, but
+with at most one field</p></td>
+<td><p>read/write
+fields</p></td>
+</tr>
+</tbody>
+</table>
+<p><cite>[1]</cite> <code class="docutils literal notranslate"><span class="pre">item</span> <span class="pre">*</span></code> is <code class="docutils literal notranslate"><span class="pre">item[]</span></code> in function arguments:</p>
+<blockquote>
+<div><p>In a function declaration, as per the C standard, a <code class="docutils literal notranslate"><span class="pre">item</span> <span class="pre">*</span></code>
+argument is identical to a <code class="docutils literal notranslate"><span class="pre">item[]</span></code> argument (and <code class="docutils literal notranslate"><span class="pre">ffi.cdef()</span></code>
+doesn’t record the difference).  So when you call such a function,
+you can pass an argument that is accepted by either C type, like
+for example passing a Python byte string to a <code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">*</span></code> argument
+(because it works for <code class="docutils literal notranslate"><span class="pre">char[]</span></code> arguments) or a list of integers
+to a <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">*</span></code> argument (it works for <code class="docutils literal notranslate"><span class="pre">int[]</span></code> arguments).  Note
+that even if you want to pass a single <code class="docutils literal notranslate"><span class="pre">item</span></code>, you need to
+specify it in a list of length 1; for example, a <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">point_s</span>
+<span class="pre">*</span></code> argument might be passed as <code class="docutils literal notranslate"><span class="pre">[[x,</span> <span class="pre">y]]</span></code> or <code class="docutils literal notranslate"><span class="pre">[{'x':</span> <span class="pre">5,</span> <span class="pre">'y':</span>
+<span class="pre">10}]</span></code>.  In all these cases (including passing a byte string to
+a <code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">*</span></code> argument), the required C data structure is created
+just before the call is done, and freed afterwards.</p>
+<p>As an optimization, CFFI assumes that a
+function with a <code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">*</span></code> argument to which you pass a Python byte
+string will not actually modify the array of characters passed in,
+and so it attempts to pass directly a pointer inside the Python
+byte string object.  This still doesn’t mean that the <code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">*</span></code>
+argument can be stored by the C function and inspected later.
+The <code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">*</span></code> is only valid for the duration of the call, even if
+the Python object is kept alive for longer.
+(On PyPy, this optimization is only available since PyPy 5.4
+with CFFI 1.8.  It may fail in rare cases and fall back to making
+a copy anyway, but only for short strings so it shouldn’t be
+noticeable.)</p>
+<p>If you need to pass a <code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">*</span></code> that must be valid for longer than
+just the call, you need to build it explicitly, either with <code class="docutils literal notranslate"><span class="pre">p</span> <span class="pre">=</span>
+<span class="pre">ffi.new(&quot;char[]&quot;,</span> <span class="pre">mystring)</span></code> (which makes a copy) or by not using a
+byte string in the first place but something else like a buffer object,
+or a bytearray and <code class="docutils literal notranslate"><span class="pre">ffi.from_buffer()</span></code>; or just use
+<code class="docutils literal notranslate"><span class="pre">ffi.new(&quot;char[]&quot;,</span> <span class="pre">length)</span></code> directly if possible.</p>
+</div></blockquote>
+<p><cite>[2]</cite> C function calls are done with the GIL released.</p>
+<blockquote>
+<div><p>Note that we assume that the called functions are <em>not</em> using the
+Python API from Python.h.  For example, we don’t check afterwards
+if they set a Python exception.  You may work around it, but mixing
+CFFI with <code class="docutils literal notranslate"><span class="pre">Python.h</span></code> is not recommended.  (If you do that, on
+PyPy and on some platforms like Windows, you may need to explicitly
+link to <code class="docutils literal notranslate"><span class="pre">libpypy-c.dll</span></code> to access the CPython C API compatibility
+layer; indeed, CFFI-generated modules on PyPy don’t link to
+<code class="docutils literal notranslate"><span class="pre">libpypy-c.dll</span></code> on their own.  But really, don’t do that in the
+first place.)</p>
+</div></blockquote>
+<p><cite>[3]</cite> <code class="docutils literal notranslate"><span class="pre">long</span> <span class="pre">double</span></code> support:</p>
+<blockquote>
+<div><p>We keep <code class="docutils literal notranslate"><span class="pre">long</span> <span class="pre">double</span></code> values inside a cdata object to avoid
+loosing precision.  Normal Python floating-point numbers only
+contain enough precision for a <code class="docutils literal notranslate"><span class="pre">double</span></code>.  If you really want to
+convert such an object to a regular Python float (i.e. a C
+<code class="docutils literal notranslate"><span class="pre">double</span></code>), call <code class="docutils literal notranslate"><span class="pre">float()</span></code>.  If you need to do arithmetic on
+such numbers without any precision loss, you need instead to define
+and use a family of C functions like <code class="docutils literal notranslate"><span class="pre">long</span> <span class="pre">double</span> <span class="pre">add(long</span> <span class="pre">double</span>
+<span class="pre">a,</span> <span class="pre">long</span> <span class="pre">double</span> <span class="pre">b);</span></code>.</p>
+</div></blockquote>
+<p><cite>[4]</cite> Slicing with <code class="docutils literal notranslate"><span class="pre">x[start:stop]</span></code>:</p>
+<blockquote>
+<div><p>Slicing is allowed, as long as you specify explicitly both <code class="docutils literal notranslate"><span class="pre">start</span></code>
+and <code class="docutils literal notranslate"><span class="pre">stop</span></code> (and don’t give any <code class="docutils literal notranslate"><span class="pre">step</span></code>).  It gives a cdata
+object that is a “view” of all items from <code class="docutils literal notranslate"><span class="pre">start</span></code> to <code class="docutils literal notranslate"><span class="pre">stop</span></code>.
+It is a cdata of type “array” (so e.g. passing it as an argument to a
+C function would just convert it to a pointer to the <code class="docutils literal notranslate"><span class="pre">start</span></code> item).
+As with indexing, negative bounds mean really negative indices, like in
+C.  As for slice assignment, it accepts any iterable, including a list
+of items or another array-like cdata object, but the length must match.
+(Note that this behavior differs from initialization: e.g. you can
+say <code class="docutils literal notranslate"><span class="pre">chararray[10:15]</span> <span class="pre">=</span> <span class="pre">&quot;hello&quot;</span></code>, but the assigned string must be of
+exactly the correct length; no implicit null character is added.)</p>
+</div></blockquote>
+<p><cite>[5]</cite> Enums are handled like ints:</p>
+<blockquote>
+<div><p>Like C, enum types are mostly int types (unsigned or signed, int or
+long; note that GCC’s first choice is unsigned).  Reading an enum
+field of a structure, for example, returns you an integer.  To
+compare their value symbolically, use code like <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">x.field</span> <span class="pre">==</span>
+<span class="pre">lib.FOO</span></code>.  If you really want to get their value as a string, use
+<code class="docutils literal notranslate"><span class="pre">ffi.string(ffi.cast(&quot;the_enum_type&quot;,</span> <span class="pre">x.field))</span></code>.</p>
+</div></blockquote>
+<p><cite>[6]</cite> bool() on a primitive cdata:</p>
+<blockquote>
+<div><p><em>New in version 1.7.</em>  In previous versions, it only worked on
+pointers; for primitives it always returned True.</p>
+<p><em>New in version 1.10:</em>  The C type <code class="docutils literal notranslate"><span class="pre">_Bool</span></code> or <code class="docutils literal notranslate"><span class="pre">bool</span></code> converts to
+Python booleans now.  You get an exception if a C <code class="docutils literal notranslate"><span class="pre">_Bool</span></code> happens
+to contain a value different from 0 and 1 (this case triggers
+undefined behavior in C; if you really have to interface with a
+library relying on this, don’t use <code class="docutils literal notranslate"><span class="pre">_Bool</span></code> in the CFFI side).
+Also, when converting from a byte string to a <code class="docutils literal notranslate"><span class="pre">_Bool[]</span></code>, only the
+bytes <code class="docutils literal notranslate"><span class="pre">\x00</span></code> and <code class="docutils literal notranslate"><span class="pre">\x01</span></code> are accepted.</p>
+</div></blockquote>
+<p><cite>[7]</cite> libffi does not support complex numbers:</p>
+<blockquote>
+<div><p><em>New in version 1.11:</em> CFFI now supports complex numbers directly.
+Note however that libffi does not.  This means that C functions that
+take directly as argument types or return type a complex type cannot
+be called by CFFI, unless they are directly using the API mode.</p>
+<p><em>New in version 1.17:</em> CFFI now supports complex numbers with MSVC
+on Windows.  The types are called <code class="docutils literal notranslate"><span class="pre">_Fcomplex</span></code> (with floats) and
+<code class="docutils literal notranslate"><span class="pre">_Dcomplex</span></code> (with doubles).  You can use these types or still use
+<code class="docutils literal notranslate"><span class="pre">float</span> <span class="pre">_Complex</span></code> and <code class="docutils literal notranslate"><span class="pre">double</span> <span class="pre">_Complex</span></code> for cross-platform convenience
+in all places except <code class="docutils literal notranslate"><span class="pre">set_source()</span></code>.  With MSVC, the C code you pass to
+<code class="docutils literal notranslate"><span class="pre">set_source()</span></code> must use <code class="docutils literal notranslate"><span class="pre">_Fcomplex</span></code> and <code class="docutils literal notranslate"><span class="pre">_Dcomplex</span></code> and
+it must contain directly or indirectly <code class="docutils literal notranslate"><span class="pre">#include</span> <span class="pre">&lt;complex.h&gt;</span></code>, like
+normal C code.  (CFFI also defines semi-internal macros
+<code class="docutils literal notranslate"><span class="pre">_cffi_float_complex_t</span></code> and <code class="docutils literal notranslate"><span class="pre">_cffi_double_complex_t</span></code> which could
+possibly be directly used.)</p>
+</div></blockquote>
+<p><cite>[8]</cite> <code class="docutils literal notranslate"><span class="pre">wchar_t</span></code>, <code class="docutils literal notranslate"><span class="pre">char16_t</span></code> and <code class="docutils literal notranslate"><span class="pre">char32_t</span></code></p>
+<blockquote>
+<div><p>See <a class="reference internal" href="#unicode-character-types">Unicode character types</a> below.</p>
+</div></blockquote>
+<p><cite>[9]</cite> API-mode function from <cite>lib.myfunc</cite>:</p>
+<blockquote>
+<div><p>In API mode, when you get a function from a C library by writing
+<cite>fn = lib.myfunc</cite>, you get an object of a special type for performance
+reasons, instead of a <cite>&lt;cdata ‘C-function-type’&gt;</cite>.  Before version 1.17
+you could only call such objects.  You could write
+<cite>ffi.addressof(lib, “myfunc”)</cite> in order to get a real <cite>&lt;cdata&gt;</cite> object,
+based on the idea that in these cases in C you’d usually write <cite>&amp;myfunc</cite>
+instead of <cite>myfunc</cite>.  <em>New in version 1.17:</em> the special object
+<cite>lib.myfunc</cite> can now be passed in many places where CFFI expects
+a regular <cite>&lt;cdata&gt;</cite> object.  For example, you can now pass
+it as a callback to a C function call, or write it inside a C
+structure field of the correct pointer-to-function type, or use
+<cite>ffi.cast()</cite> or <cite>ffi.typeof()</cite> on it.</p>
+</div></blockquote>
+<section id="support-for-file">
+<span id="file"></span><h3><a class="toc-backref" href="#id29" role="doc-backlink">Support for FILE</a><a class="headerlink" href="#support-for-file" title="Link to this heading">¶</a></h3>
+<p>You can declare C functions taking a <code class="docutils literal notranslate"><span class="pre">FILE</span> <span class="pre">*</span></code> argument and
+call them with a Python file object.  If needed, you can also do <code class="docutils literal notranslate"><span class="pre">c_f</span>
+<span class="pre">=</span> <span class="pre">ffi.cast(&quot;FILE</span> <span class="pre">*&quot;,</span> <span class="pre">fileobj)</span></code> and then pass around <code class="docutils literal notranslate"><span class="pre">c_f</span></code>.</p>
+<p>Note, however, that CFFI does this by a best-effort approach.  If you
+need finer control over buffering, flushing, and timely closing of the
+<code class="docutils literal notranslate"><span class="pre">FILE</span> <span class="pre">*</span></code>, then you should not use this special support for <code class="docutils literal notranslate"><span class="pre">FILE</span> <span class="pre">*</span></code>.
+Instead, you can handle regular <code class="docutils literal notranslate"><span class="pre">FILE</span> <span class="pre">*</span></code> cdata objects that you
+explicitly make using fdopen(), like this:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">ffi</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s1">&#39;&#39;&#39;</span>
+<span class="s1">    FILE *fdopen(int, const char *);   // from the C &lt;stdio.h&gt;</span>
+<span class="s1">    int fclose(FILE *);</span>
+<span class="s1">&#39;&#39;&#39;</span><span class="p">)</span>
+
+<span class="n">myfile</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>                    <span class="c1"># make sure the file is flushed</span>
+<span class="n">newfd</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">dup</span><span class="p">(</span><span class="n">myfile</span><span class="o">.</span><span class="n">fileno</span><span class="p">())</span>   <span class="c1"># make a copy of the file descriptor</span>
+<span class="n">fp</span> <span class="o">=</span> <span class="n">lib</span><span class="o">.</span><span class="n">fdopen</span><span class="p">(</span><span class="n">newfd</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span>       <span class="c1"># make a cdata &#39;FILE *&#39; around newfd</span>
+<span class="n">lib</span><span class="o">.</span><span class="n">write_stuff_to_file</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span>       <span class="c1"># invoke the external function</span>
+<span class="n">lib</span><span class="o">.</span><span class="n">fclose</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span>                    <span class="c1"># when you&#39;re done, close fp (and newfd)</span>
+</pre></div>
+</div>
+<p>The special support for <code class="docutils literal notranslate"><span class="pre">FILE</span> <span class="pre">*</span></code> is anyway implemented in a similar manner
+on CPython 3.x and on PyPy, because these Python implementations’ files are
+not natively based on <code class="docutils literal notranslate"><span class="pre">FILE</span> <span class="pre">*</span></code>.  Doing it explicity offers more control.</p>
+</section>
+<section id="unicode-character-types">
+<span id="unichar"></span><h3><a class="toc-backref" href="#id30" role="doc-backlink">Unicode character types</a><a class="headerlink" href="#unicode-character-types" title="Link to this heading">¶</a></h3>
+<p>The <code class="docutils literal notranslate"><span class="pre">wchar_t</span></code> type has the same signedness as the underlying
+platform’s.  For example, on Linux, it is a signed 32-bit integer.
+However, the types <code class="docutils literal notranslate"><span class="pre">char16_t</span></code> and <code class="docutils literal notranslate"><span class="pre">char32_t</span></code> (<em>new in version 1.11</em>)
+are always unsigned.</p>
+<p>Note that CFFI assumes that these types are meant to contain UTF-16 or
+UTF-32 characters in the native endianness.  More precisely:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">char32_t</span></code> is assumed to contain UTF-32, or UCS4, which is just the
+unicode codepoint;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">char16_t</span></code> is assumed to contain UTF-16, i.e. UCS2 plus surrogates;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">wchar_t</span></code> is assumed to contain either UTF-32 or UTF-16 based on its
+actual platform-defined size of 4 or 2 bytes.</p></li>
+</ul>
+<p>Whether this assumption is true or not is unspecified by the C language.
+In theory, the C library you are interfacing with could use one of these
+types with a different meaning.  You would then need to handle it
+yourself—for example, by using <code class="docutils literal notranslate"><span class="pre">uint32_t</span></code> instead of <code class="docutils literal notranslate"><span class="pre">char32_t</span></code> in
+the <code class="docutils literal notranslate"><span class="pre">cdef()</span></code>, and building the expected arrays of <code class="docutils literal notranslate"><span class="pre">uint32_t</span></code>
+manually.</p>
+<p>Python itself can be compiled with <code class="docutils literal notranslate"><span class="pre">sys.maxunicode</span> <span class="pre">==</span> <span class="pre">65535</span></code> or
+<code class="docutils literal notranslate"><span class="pre">sys.maxunicode</span> <span class="pre">==</span> <span class="pre">1114111</span></code> (Python &gt;= 3.3 is always 1114111).  This
+changes the handling of surrogates (which are pairs of 16-bit
+“characters” which actually stand for a single codepoint whose value is
+greater than 65535).  If your Python is <code class="docutils literal notranslate"><span class="pre">sys.maxunicode</span> <span class="pre">==</span> <span class="pre">1114111</span></code>,
+then it can store arbitrary unicode codepoints; surrogates are
+automatically inserted when converting from Python unicodes to UTF-16,
+and automatically removed when converting back.   On the other hand, if
+your Python is <code class="docutils literal notranslate"><span class="pre">sys.maxunicode</span> <span class="pre">==</span> <span class="pre">65535</span></code>, then it is the other way
+around: surrogates are removed when converting from Python unicodes
+to UTF-32, and added when converting back.  In other words, surrogate
+conversion is done only when there is a size mismatch.</p>
+<p>Note that Python’s internal representations is not specified.  For
+example, on CPython &gt;= 3.3, it will use 1- or 2- or 4-bytes arrays
+depending on what the string actually contains.  With CFFI, when you
+pass a Python byte string to a C function expecting a <code class="docutils literal notranslate"><span class="pre">char*</span></code>, then
+we pass directly a pointer to the existing data without needing a
+temporary buffer; however, the same cannot cleanly be done with
+<em>unicode</em> string arguments and the <code class="docutils literal notranslate"><span class="pre">wchar_t*</span></code> / <code class="docutils literal notranslate"><span class="pre">char16_t*</span></code> /
+<code class="docutils literal notranslate"><span class="pre">char32_t*</span></code> types, because of the changing internal
+representation.  As a result, and for consistency, CFFI always allocates
+a temporary buffer for unicode strings.</p>
+<p><strong>Warning:</strong> for now, if you use <code class="docutils literal notranslate"><span class="pre">char16_t</span></code> and <code class="docutils literal notranslate"><span class="pre">char32_t</span></code> with
+<code class="docutils literal notranslate"><span class="pre">set_source()</span></code>, you have to make sure yourself that the types are
+declared by the C source you provide to <code class="docutils literal notranslate"><span class="pre">set_source()</span></code>.  They would be
+declared if you <code class="docutils literal notranslate"><span class="pre">#include</span></code> a library that explicitly uses them, for
+example, or when using C++11.  Otherwise, you need <code class="docutils literal notranslate"><span class="pre">#include</span>
+<span class="pre">&lt;uchar.h&gt;</span></code> on Linux, or more generally something like <code class="docutils literal notranslate"><span class="pre">typedef</span>
+<span class="pre">uint16_t</span> <span class="pre">char16_t;</span></code>.  This is not done automatically by CFFI because
+<code class="docutils literal notranslate"><span class="pre">uchar.h</span></code> is not standard across platforms, and writing a <code class="docutils literal notranslate"><span class="pre">typedef</span></code>
+like above would crash if the type happens to be already defined.</p>
+</section>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">CFFI</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="goals.html">Goals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="goals.html#comments-and-bugs">Comments and bugs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="whatsnew.html">What’s New</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation and Status</a></li>
+<li class="toctree-l1"><a class="reference internal" href="overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="using.html">Using the ffi/lib objects</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">CFFI Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#ffi-interface">FFI Interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#conversions">Conversions</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="cdef.html">Preparing and Distributing modules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="embedding.html">Using CFFI for embedding</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="using.html" title="previous chapter">Using the ffi/lib objects</a></li>
+      <li>Next: <a href="cdef.html" title="next chapter">Preparing and Distributing modules</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2012-2018, Armin Rigo, Maciej Fijalkowski.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.1.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/ref.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

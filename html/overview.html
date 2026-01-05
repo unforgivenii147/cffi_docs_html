@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Overview &#8212; CFFI 1.17.1 documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=3707c40e"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Using the ffi/lib objects" href="using.html" />
+    <link rel="prev" title="Installation and Status" href="installation.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="overview">
+<h1><a class="toc-backref" href="#id13" role="doc-backlink">Overview</a><a class="headerlink" href="#overview" title="Link to this heading">¶</a></h1>
+<nav class="contents" id="contents">
+<p class="topic-title">Contents</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#overview" id="id13">Overview</a></p>
+<ul>
+<li><p><a class="reference internal" href="#main-mode-of-usage" id="id14">Main mode of usage</a></p></li>
+<li><p><a class="reference internal" href="#other-cffi-modes" id="id15">Other CFFI modes</a></p>
+<ul>
+<li><p><a class="reference internal" href="#simple-example-abi-level-in-line" id="id16">Simple example (ABI level, in-line)</a></p></li>
+<li><p><a class="reference internal" href="#struct-array-example-minimal-in-line" id="id17">Struct/Array Example (minimal, in-line)</a></p></li>
+<li><p><a class="reference internal" href="#api-mode-calling-the-c-standard-library" id="id18">API Mode, calling the C standard library</a></p></li>
+<li><p><a class="reference internal" href="#api-mode-calling-c-sources-instead-of-a-compiled-library" id="id19">API Mode, calling C sources instead of a compiled library</a></p></li>
+<li><p><a class="reference internal" href="#purely-for-performance-api-level-out-of-line" id="id20">Purely for performance (API level, out-of-line)</a></p></li>
+<li><p><a class="reference internal" href="#out-of-line-abi-level" id="id21">Out-of-line, ABI level</a></p></li>
+<li><p><a class="reference internal" href="#in-line-api-level" id="id22">In-line, API level</a></p></li>
+</ul>
+</li>
+<li><p><a class="reference internal" href="#embedding" id="id23">Embedding</a></p></li>
+<li><p><a class="reference internal" href="#what-actually-happened" id="id24">What actually happened?</a></p></li>
+<li><p><a class="reference internal" href="#abi-versus-api" id="id25">ABI versus API</a></p></li>
+</ul>
+</li>
+</ul>
+</nav>
+<p>The first section presents a simple working
+example of using CFFI to call a C function in a compiled shared object
+(DLL) from Python. CFFI is
+flexible and covers several other use cases presented in the second
+section. The third section shows how to export Python functions
+to a Python interpreter embedded in a C or C++ application. The last
+two sections delve deeper in the CFFI library.</p>
+<p>Make sure you have <a class="reference external" href="installation.html">cffi installed</a>.</p>
+<p>You can find these and some other complete demos in the <a class="reference external" href="https://github.com/python-cffi/cffi/blob/main/demo">demo</a> directory
+of the <a class="reference external" href="https://github.com/python-cffi/cffi">repository</a>.</p>
+<section id="main-mode-of-usage">
+<span id="real-example"></span><span id="out-of-line-api-level"></span><h2><a class="toc-backref" href="#id14" role="doc-backlink">Main mode of usage</a><a class="headerlink" href="#main-mode-of-usage" title="Link to this heading">¶</a></h2>
+<p>The main way to use CFFI is as an interface to some already-compiled
+shared object which is provided by other means.  Imagine that you have a
+system-installed shared object called <code class="docutils literal notranslate"><span class="pre">piapprox.dll</span></code> (Windows) or
+<code class="docutils literal notranslate"><span class="pre">libpiapprox.so</span></code> (Linux and others) or <code class="docutils literal notranslate"><span class="pre">libpiapprox.dylib</span></code> (OS X),
+exporting a function <code class="docutils literal notranslate"><span class="pre">float</span> <span class="pre">pi_approx(int</span> <span class="pre">n);</span></code> that computes some
+approximation of pi given a number of iterations. You want to call
+this function from Python. Note this method works equally well with a
+static library <code class="docutils literal notranslate"><span class="pre">piapprox.lib</span></code> (Windows) or <code class="docutils literal notranslate"><span class="pre">libpiapprox.a</span></code>.</p>
+<p>Create the file <code class="docutils literal notranslate"><span class="pre">piapprox_build.py</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">cffi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FFI</span>
+<span class="n">ffibuilder</span> <span class="o">=</span> <span class="n">FFI</span><span class="p">()</span>
+
+<span class="c1"># cdef() expects a single string declaring the C types, functions and</span>
+<span class="c1"># globals needed to use the shared object. It must be in valid C syntax.</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    float pi_approx(int n);</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+
+<span class="c1"># set_source() gives the name of the python extension module to</span>
+<span class="c1"># produce, and some C source code as a string.  This C code needs</span>
+<span class="c1"># to make the declarated functions, types and globals available,</span>
+<span class="c1"># so it is often just the &quot;#include&quot;.</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;_pi_cffi&quot;</span><span class="p">,</span>
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">     #include &quot;pi.h&quot;   // the C header of the library</span>
+<span class="sd">&quot;&quot;&quot;</span><span class="p">,</span>
+     <span class="n">libraries</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;piapprox&#39;</span><span class="p">])</span>   <span class="c1"># library name, for the linker</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">ffibuilder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Execute this script.  If everything is OK, it should produce
+<code class="docutils literal notranslate"><span class="pre">_pi_cffi.c</span></code>, and then invoke the compiler on it.  The produced
+<code class="docutils literal notranslate"><span class="pre">_pi_cffi.c</span></code> contains a copy of the string given in <a class="reference internal" href="cdef.html#set-source"><span class="std std-ref">set_source()</span></a>,
+in this example the <code class="docutils literal notranslate"><span class="pre">#include</span> <span class="pre">&quot;pi.h&quot;</span></code>. Afterwards, it contains glue code
+for all the functions, types and globals declared in the <a class="reference internal" href="cdef.html#cdef"><span class="std std-ref">cdef()</span></a> above.</p>
+<p>At runtime, you use the extension module like this:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">_pi_cffi</span><span class="w"> </span><span class="kn">import</span> <span class="n">ffi</span><span class="p">,</span> <span class="n">lib</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">lib</span><span class="o">.</span><span class="n">pi_approx</span><span class="p">(</span><span class="mi">5000</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>That’s all!  In the rest of this page, we describe some more advanced
+examples and other CFFI modes.  In particular, there is a complete
+example <a class="reference internal" href="#if-you-don-t-have-an-already-installed-c-library-to-call">if you don’t have an already-installed C library to call</a>.</p>
+<p>For more information about the <code class="docutils literal notranslate"><span class="pre">cdef()</span></code> and <code class="docutils literal notranslate"><span class="pre">set_source()</span></code> methods
+of the <code class="docutils literal notranslate"><span class="pre">FFI</span></code> class, see <a class="reference external" href="cdef.html">Preparing and Distributing modules</a>.</p>
+<p>When your example works, a common alternative to running the build
+script manually is to have it run as part of a <code class="docutils literal notranslate"><span class="pre">setup.py</span></code>.  Here is
+an example using the Setuptools distribution:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">setuptools</span><span class="w"> </span><span class="kn">import</span> <span class="n">setup</span>
+
+<span class="n">setup</span><span class="p">(</span>
+    <span class="o">...</span>
+    <span class="n">setup_requires</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;cffi&gt;=1.0.0&quot;</span><span class="p">],</span>
+    <span class="n">cffi_modules</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;piapprox_build:ffibuilder&quot;</span><span class="p">],</span> <span class="c1"># &quot;filename:global&quot;</span>
+    <span class="n">install_requires</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;cffi&gt;=1.0.0&quot;</span><span class="p">],</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="other-cffi-modes">
+<h2><a class="toc-backref" href="#id15" role="doc-backlink">Other CFFI modes</a><a class="headerlink" href="#other-cffi-modes" title="Link to this heading">¶</a></h2>
+<p>CFFI can be used in one of four modes: “ABI” versus “API” level,
+each with “in-line” or “out-of-line” preparation (or compilation).</p>
+<p>The <strong>ABI mode</strong> accesses libraries at the binary level, whereas the
+faster <strong>API mode</strong> accesses them with a C compiler.  We explain the
+difference in more details <a class="reference internal" href="#abi-versus-api">below</a>.</p>
+<p>In the <strong>in-line mode,</strong> everything is set up every time you import
+your Python code.  In the <strong>out-of-line mode,</strong> you have a separate
+step of preparation (and possibly C compilation) that produces a
+module which your main program can then import.</p>
+<section id="simple-example-abi-level-in-line">
+<h3><a class="toc-backref" href="#id16" role="doc-backlink">Simple example (ABI level, in-line)</a><a class="headerlink" href="#simple-example-abi-level-in-line" title="Link to this heading">¶</a></h3>
+<p>May look familiar to those who have used <a class="reference external" href="http://docs.python.org/library/ctypes.html">ctypes</a>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">cffi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FFI</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ffi</span> <span class="o">=</span> <span class="n">FFI</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ffi</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="gp">... </span><span class="s2">    int printf(const char *format, ...);   // copy-pasted from the man page</span>
+<span class="gp">... </span><span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">C</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">dlopen</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>                     <span class="c1"># loads the entire C namespace</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">arg</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;char[]&quot;</span><span class="p">,</span> <span class="sa">b</span><span class="s2">&quot;world&quot;</span><span class="p">)</span>        <span class="c1"># equivalent to C code: char arg[] = &quot;world&quot;;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">C</span><span class="o">.</span><span class="n">printf</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;hi there, </span><span class="si">%s</span><span class="s2">.</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">arg</span><span class="p">)</span>        <span class="c1"># call printf</span>
+<span class="go">hi there, world.</span>
+<span class="go">17                                           # this is the return value</span>
+<span class="gp">&gt;&gt;&gt;</span>
+</pre></div>
+</div>
+<p>Note that <code class="docutils literal notranslate"><span class="pre">char</span> <span class="pre">*</span></code> arguments expect a <code class="docutils literal notranslate"><span class="pre">bytes</span></code> object.  If you have a
+<code class="docutils literal notranslate"><span class="pre">str</span></code> (or a <code class="docutils literal notranslate"><span class="pre">unicode</span></code> on Python 2) you need to encode it explicitly
+with <code class="docutils literal notranslate"><span class="pre">somestring.encode(myencoding)</span></code>.</p>
+<p><em>Python 3 on Windows:</em> <a class="reference internal" href="cdef.html#dlopen"><span class="std std-ref">ffi.dlopen(None)</span></a> does not work.  This problem
+is messy and not really fixable.  The problem does not occur if you try
+to call a function from a specific DLL that exists on your system: then
+you use <code class="docutils literal notranslate"><span class="pre">ffi.dlopen(&quot;path.dll&quot;)</span></code>.</p>
+<p><em>This example does not call any C compiler.  It works in the so-called
+ABI mode, which means that it will crash if you call some function or
+access some fields of a structure that was slightly misdeclared in the
+cdef().</em></p>
+<p>If using a C compiler to install your module is an option, it is highly
+recommended to use the API mode instead.  (It is also faster.)</p>
+</section>
+<section id="struct-array-example-minimal-in-line">
+<h3><a class="toc-backref" href="#id17" role="doc-backlink">Struct/Array Example (minimal, in-line)</a><a class="headerlink" href="#struct-array-example-minimal-in-line" title="Link to this heading">¶</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">cffi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FFI</span>
+<span class="n">ffi</span> <span class="o">=</span> <span class="n">FFI</span><span class="p">()</span>
+<span class="n">ffi</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    typedef struct {</span>
+<span class="s2">        unsigned char r, g, b;</span>
+<span class="s2">    } pixel_t;</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+<span class="n">image</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;pixel_t[]&quot;</span><span class="p">,</span> <span class="mi">800</span><span class="o">*</span><span class="mi">600</span><span class="p">)</span>
+
+<span class="n">f</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="s1">&#39;data&#39;</span><span class="p">,</span> <span class="s1">&#39;rb&#39;</span><span class="p">)</span>     <span class="c1"># binary mode -- important</span>
+<span class="n">f</span><span class="o">.</span><span class="n">readinto</span><span class="p">(</span><span class="n">ffi</span><span class="o">.</span><span class="n">buffer</span><span class="p">(</span><span class="n">image</span><span class="p">))</span>
+<span class="n">f</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+<span class="n">image</span><span class="p">[</span><span class="mi">100</span><span class="p">]</span><span class="o">.</span><span class="n">r</span> <span class="o">=</span> <span class="mi">255</span>
+<span class="n">image</span><span class="p">[</span><span class="mi">100</span><span class="p">]</span><span class="o">.</span><span class="n">g</span> <span class="o">=</span> <span class="mi">192</span>
+<span class="n">image</span><span class="p">[</span><span class="mi">100</span><span class="p">]</span><span class="o">.</span><span class="n">b</span> <span class="o">=</span> <span class="mi">128</span>
+
+<span class="n">f</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="s1">&#39;data&#39;</span><span class="p">,</span> <span class="s1">&#39;wb&#39;</span><span class="p">)</span>
+<span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">ffi</span><span class="o">.</span><span class="n">buffer</span><span class="p">(</span><span class="n">image</span><span class="p">))</span>
+<span class="n">f</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>This can be used as a more flexible replacement of the <a class="reference external" href="http://docs.python.org/library/struct.html">struct</a> and
+<a class="reference external" href="http://docs.python.org/library/array.html">array</a> modules, and replaces <a class="reference external" href="http://docs.python.org/library/ctypes.html">ctypes</a>.  You could also call <a class="reference internal" href="ref.html#new"><span class="std std-ref">ffi.new(“pixel_t[600][800]”)</span></a>
+and get a two-dimensional array.</p>
+<p><em>This example does not call any C compiler.</em></p>
+<p>This example also admits an out-of-line equivalent.  It is similar to
+the first example <a class="reference internal" href="#main-mode-of-usage">Main mode of usage</a> above,
+but passing <code class="docutils literal notranslate"><span class="pre">None</span></code> as the second argument to
+<a class="reference internal" href="cdef.html#set-source"><span class="std std-ref">ffibuilder.set_source()</span></a>.  Then in the main program you write
+<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">_simple_example</span> <span class="pre">import</span> <span class="pre">ffi</span></code> and then the same content as the
+in-line example above starting from the line <code class="docutils literal notranslate"><span class="pre">image</span> <span class="pre">=</span>
+<span class="pre">ffi.new(&quot;pixel_t[]&quot;,</span> <span class="pre">800*600)</span></code>.</p>
+</section>
+<section id="api-mode-calling-the-c-standard-library">
+<h3><a class="toc-backref" href="#id18" role="doc-backlink">API Mode, calling the C standard library</a><a class="headerlink" href="#api-mode-calling-the-c-standard-library" title="Link to this heading">¶</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># file &quot;example_build.py&quot;</span>
+
+<span class="c1"># Note: we instantiate the same &#39;cffi.FFI&#39; class as in the previous</span>
+<span class="c1"># example, but call the result &#39;ffibuilder&#39; now instead of &#39;ffi&#39;;</span>
+<span class="c1"># this is to avoid confusion with the other &#39;ffi&#39; object you get below</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">cffi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FFI</span>
+<span class="n">ffibuilder</span> <span class="o">=</span> <span class="n">FFI</span><span class="p">()</span>
+
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;_example&quot;</span><span class="p">,</span>
+<span class="w">   </span><span class="sa">r</span><span class="sd">&quot;&quot;&quot; // passed to the real C compiler,</span>
+<span class="sd">        // contains implementation of things declared in cdef()</span>
+<span class="sd">        #include &lt;sys/types.h&gt;</span>
+<span class="sd">        #include &lt;pwd.h&gt;</span>
+
+<span class="sd">        // We can also define custom wrappers or other functions</span>
+<span class="sd">        // here (this is an example only):</span>
+<span class="sd">        static struct passwd *get_pw_for_root(void) {</span>
+<span class="sd">            return getpwuid(0);</span>
+<span class="sd">        }</span>
+<span class="sd">    &quot;&quot;&quot;</span><span class="p">,</span>
+    <span class="n">libraries</span><span class="o">=</span><span class="p">[])</span>   <span class="c1"># or a list of libraries to link with</span>
+    <span class="c1"># (more arguments like setup.py&#39;s Extension class:</span>
+    <span class="c1"># include_dirs=[..], extra_objects=[..], and so on)</span>
+
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    // declarations that are shared between Python and C</span>
+<span class="s2">    struct passwd {</span>
+<span class="s2">        char *pw_name;</span>
+<span class="s2">        ...;     // literally dot-dot-dot</span>
+<span class="s2">    };</span>
+<span class="s2">    struct passwd *getpwuid(int uid);     // defined in &lt;pwd.h&gt;</span>
+<span class="s2">    struct passwd *get_pw_for_root(void); // defined in set_source()</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">ffibuilder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>You need to run the <code class="docutils literal notranslate"><span class="pre">example_build.py</span></code> script once to generate
+“source code” into the file <code class="docutils literal notranslate"><span class="pre">_example.c</span></code> and compile this to a
+regular C extension module.  (CFFI selects either Python or C for the
+module to generate based on whether the second argument to
+<a class="reference internal" href="cdef.html#set-source"><span class="std std-ref">set_source()</span></a> is <code class="docutils literal notranslate"><span class="pre">None</span></code> or not.)</p>
+<p><em>You need a C compiler for this single step.  It produces a file called
+e.g. _example.so or _example.pyd.  If needed, it can be distributed in
+precompiled form like any other extension module.</em></p>
+<p>Then, in your main program, you use:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">_example</span><span class="w"> </span><span class="kn">import</span> <span class="n">ffi</span><span class="p">,</span> <span class="n">lib</span>
+
+<span class="n">p</span> <span class="o">=</span> <span class="n">lib</span><span class="o">.</span><span class="n">getpwuid</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">ffi</span><span class="o">.</span><span class="n">string</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">pw_name</span><span class="p">)</span> <span class="o">==</span> <span class="sa">b</span><span class="s1">&#39;root&#39;</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">lib</span><span class="o">.</span><span class="n">get_pw_for_root</span><span class="p">()</span>
+<span class="k">assert</span> <span class="n">ffi</span><span class="o">.</span><span class="n">string</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">pw_name</span><span class="p">)</span> <span class="o">==</span> <span class="sa">b</span><span class="s1">&#39;root&#39;</span>
+</pre></div>
+</div>
+<p>Note that this works independently of the exact C layout of <code class="docutils literal notranslate"><span class="pre">struct</span>
+<span class="pre">passwd</span></code> (it is “API level”, as opposed to “ABI level”).  It requires
+a C compiler in order to run <code class="docutils literal notranslate"><span class="pre">example_build.py</span></code>, but it is much more
+portable than trying to get the details of the fields of <code class="docutils literal notranslate"><span class="pre">struct</span>
+<span class="pre">passwd</span></code> exactly right.  Similarly, in the <a class="reference internal" href="cdef.html#cdef"><span class="std std-ref">cdef()</span></a> we declared
+<code class="docutils literal notranslate"><span class="pre">getpwuid()</span></code> as taking an <code class="docutils literal notranslate"><span class="pre">int</span></code> argument; on some platforms this
+might be slightly incorrect—but it does not matter.</p>
+<p>Note also that at runtime, the API mode is faster than the ABI mode.</p>
+<p>To integrate it inside a <code class="docutils literal notranslate"><span class="pre">setup.py</span></code> distribution with Setuptools:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">setuptools</span><span class="w"> </span><span class="kn">import</span> <span class="n">setup</span>
+
+<span class="n">setup</span><span class="p">(</span>
+    <span class="o">...</span>
+    <span class="n">setup_requires</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;cffi&gt;=1.0.0&quot;</span><span class="p">],</span>
+    <span class="n">cffi_modules</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;example_build.py:ffibuilder&quot;</span><span class="p">],</span>
+    <span class="n">install_requires</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;cffi&gt;=1.0.0&quot;</span><span class="p">],</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="api-mode-calling-c-sources-instead-of-a-compiled-library">
+<span id="if-you-don-t-have-an-already-installed-c-library-to-call"></span><h3><a class="toc-backref" href="#id19" role="doc-backlink">API Mode, calling C sources instead of a compiled library</a><a class="headerlink" href="#api-mode-calling-c-sources-instead-of-a-compiled-library" title="Link to this heading">¶</a></h3>
+<p>If you want to call some library that is not precompiled, but for which
+you have C sources, then the easiest solution is to make a single
+extension module that is compiled from both the C sources of this
+library, and the additional CFFI wrappers.  For example, say you start
+with the files <code class="docutils literal notranslate"><span class="pre">pi.c</span></code> and <code class="docutils literal notranslate"><span class="pre">pi.h</span></code>:</p>
+<blockquote>
+<div><div class="highlight-C notranslate"><div class="highlight"><pre><span></span><span class="cm">/* filename: pi.c*/</span>
+<span class="cp">#</span><span class="w"> </span><span class="cp">include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+<span class="cp">#</span><span class="w"> </span><span class="cp">include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+
+<span class="cm">/* Returns a very crude approximation of Pi</span>
+<span class="cm">   given a int: a number of iteration */</span>
+<span class="kt">float</span><span class="w"> </span><span class="nf">pi_approx</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">){</span>
+
+<span class="w">  </span><span class="kt">double</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="n">x</span><span class="p">,</span><span class="n">y</span><span class="p">,</span><span class="n">sum</span><span class="o">=</span><span class="mi">0</span><span class="p">;</span>
+
+<span class="w">  </span><span class="k">for</span><span class="p">(</span><span class="n">i</span><span class="o">=</span><span class="mi">0</span><span class="p">;</span><span class="n">i</span><span class="o">&lt;</span><span class="n">n</span><span class="p">;</span><span class="n">i</span><span class="o">++</span><span class="p">){</span>
+
+<span class="w">    </span><span class="n">x</span><span class="o">=</span><span class="n">rand</span><span class="p">();</span>
+<span class="w">    </span><span class="n">y</span><span class="o">=</span><span class="n">rand</span><span class="p">();</span>
+
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sqrt</span><span class="p">(</span><span class="n">x</span><span class="o">*</span><span class="n">x</span><span class="o">+</span><span class="n">y</span><span class="o">*</span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">sqrt</span><span class="p">((</span><span class="kt">double</span><span class="p">)</span><span class="n">RAND_MAX</span><span class="o">*</span><span class="n">RAND_MAX</span><span class="p">))</span>
+<span class="w">      </span><span class="n">sum</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="mi">4</span><span class="o">*</span><span class="p">(</span><span class="kt">float</span><span class="p">)</span><span class="n">sum</span><span class="o">/</span><span class="p">(</span><span class="kt">float</span><span class="p">)</span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+</div>
+<div class="highlight-C notranslate"><div class="highlight"><pre><span></span><span class="cm">/* filename: pi.h*/</span>
+<span class="kt">float</span><span class="w"> </span><span class="nf">pi_approx</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</pre></div>
+</div>
+</div></blockquote>
+<p>Create a script named <code class="docutils literal notranslate"><span class="pre">pi_extension_build.py</span></code>, building
+the C extension:</p>
+<blockquote>
+<div><div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">cffi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FFI</span>
+<span class="n">ffibuilder</span> <span class="o">=</span> <span class="n">FFI</span><span class="p">()</span>
+
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;float pi_approx(int n);&quot;</span><span class="p">)</span>
+
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;_pi&quot;</span><span class="p">,</span>  <span class="c1"># name of the output C extension</span>
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    #include &quot;pi.h&quot;</span>
+<span class="sd">&quot;&quot;&quot;</span><span class="p">,</span>
+    <span class="n">sources</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;pi.c&#39;</span><span class="p">],</span>   <span class="c1"># includes pi.c as additional sources</span>
+    <span class="n">libraries</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;m&#39;</span><span class="p">])</span>    <span class="c1"># on Unix, link with the math library</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">ffibuilder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+</div></blockquote>
+<p>Build the extension:</p>
+<blockquote>
+<div><div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>pi_extension_build.py
+</pre></div>
+</div>
+</div></blockquote>
+<p>Observe, in the working directory, the generated output files:
+<code class="docutils literal notranslate"><span class="pre">_pi.c</span></code>, <code class="docutils literal notranslate"><span class="pre">_pi.o</span></code> and the compiled C extension (called <code class="docutils literal notranslate"><span class="pre">_pi.so</span></code> on
+Linux for example).  It can be called from Python:</p>
+<blockquote>
+<div><div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">_pi.lib</span><span class="w"> </span><span class="kn">import</span> <span class="n">pi_approx</span>
+
+<span class="n">approx</span> <span class="o">=</span> <span class="n">pi_approx</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="k">assert</span> <span class="nb">str</span><span class="p">(</span><span class="n">approx</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;3.&quot;</span><span class="p">)</span>
+
+<span class="n">approx</span> <span class="o">=</span> <span class="n">pi_approx</span><span class="p">(</span><span class="mi">10000</span><span class="p">)</span>
+<span class="k">assert</span> <span class="nb">str</span><span class="p">(</span><span class="n">approx</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;3.1&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div></blockquote>
+</section>
+<section id="purely-for-performance-api-level-out-of-line">
+<span id="performance"></span><h3><a class="toc-backref" href="#id20" role="doc-backlink">Purely for performance (API level, out-of-line)</a><a class="headerlink" href="#purely-for-performance-api-level-out-of-line" title="Link to this heading">¶</a></h3>
+<p>A variant of the <a class="reference internal" href="#real-example">section above</a> where the goal is not to call an
+existing C library, but to compile and call some C function written
+directly in the build script:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># file &quot;example_build.py&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">cffi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FFI</span>
+<span class="n">ffibuilder</span> <span class="o">=</span> <span class="n">FFI</span><span class="p">()</span>
+
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;int foo(int *, int *, int);&quot;</span><span class="p">)</span>
+
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;_example&quot;</span><span class="p">,</span>
+<span class="sa">r</span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    static int foo(int *buffer_in, int *buffer_out, int x)</span>
+<span class="sd">    {</span>
+<span class="sd">        /* some algorithm that is seriously faster in C than in Python */</span>
+<span class="sd">    }</span>
+<span class="sd">&quot;&quot;&quot;</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">ffibuilder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># file &quot;example.py&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">_example</span><span class="w"> </span><span class="kn">import</span> <span class="n">ffi</span><span class="p">,</span> <span class="n">lib</span>
+
+<span class="n">buffer_in</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;int[]&quot;</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>
+<span class="c1"># initialize buffer_in here...</span>
+
+<span class="c1"># easier to do all buffer allocations in Python and pass them to C,</span>
+<span class="c1"># even for output-only arguments</span>
+<span class="n">buffer_out</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">&quot;int[]&quot;</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">lib</span><span class="o">.</span><span class="n">foo</span><span class="p">(</span><span class="n">buffer_in</span><span class="p">,</span> <span class="n">buffer_out</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><em>You need a C compiler to run example_build.py, once.  It produces a
+file called e.g. _example.so or _example.pyd.  If needed, it can be
+distributed in precompiled form like any other extension module.</em></p>
+</section>
+<section id="out-of-line-abi-level">
+<span id="id7"></span><h3><a class="toc-backref" href="#id21" role="doc-backlink">Out-of-line, ABI level</a><a class="headerlink" href="#out-of-line-abi-level" title="Link to this heading">¶</a></h3>
+<p>The out-of-line ABI mode is a mixture of the regular (API) out-of-line
+mode and the in-line ABI mode.  It lets you use the ABI mode, with its
+advantages (not requiring a C compiler) and problems (crashes more
+easily).</p>
+<p>This mixture mode lets you massively reduces the import times, because
+it is slow to parse a large C header.  It also allows you to do more
+detailed checkings during build-time without worrying about performance
+(e.g. calling <a class="reference internal" href="cdef.html#cdef"><span class="std std-ref">cdef()</span></a> many times with small pieces of declarations,
+based on the version of libraries detected on the system).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># file &quot;simple_example_build.py&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">cffi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FFI</span>
+
+<span class="n">ffibuilder</span> <span class="o">=</span> <span class="n">FFI</span><span class="p">()</span>
+<span class="c1"># Note that the actual source is None</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;_simple_example&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">cdef</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    int printf(const char *format, ...);</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">ffibuilder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Running it once produces <code class="docutils literal notranslate"><span class="pre">_simple_example.py</span></code>.  Your main program
+only imports this generated module, not <code class="docutils literal notranslate"><span class="pre">simple_example_build.py</span></code>
+any more:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">_simple_example</span><span class="w"> </span><span class="kn">import</span> <span class="n">ffi</span>
+
+<span class="n">lib</span> <span class="o">=</span> <span class="n">ffi</span><span class="o">.</span><span class="n">dlopen</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>      <span class="c1"># Unix: open the standard C library</span>
+<span class="c1">#import ctypes.util         # or, try this on Windows:</span>
+<span class="c1">#lib = ffi.dlopen(ctypes.util.find_library(&quot;c&quot;))</span>
+
+<span class="n">lib</span><span class="o">.</span><span class="n">printf</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;hi there, number </span><span class="si">%d</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">ffi</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="s2">&quot;int&quot;</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Note that this <a class="reference internal" href="cdef.html#dlopen"><span class="std std-ref">ffi.dlopen()</span></a>, unlike the one from in-line mode,
+does not invoke any additional magic to locate the library: it must be
+a path name (with or without a directory), as required by the C
+<code class="docutils literal notranslate"><span class="pre">dlopen()</span></code> or <code class="docutils literal notranslate"><span class="pre">LoadLibrary()</span></code> functions.  This means that
+<code class="docutils literal notranslate"><span class="pre">ffi.dlopen(&quot;libfoo.so&quot;)</span></code> is ok, but <code class="docutils literal notranslate"><span class="pre">ffi.dlopen(&quot;foo&quot;)</span></code> is not.
+In the latter case, you could replace it with
+<code class="docutils literal notranslate"><span class="pre">ffi.dlopen(ctypes.util.find_library(&quot;foo&quot;))</span></code>.  Also, None is only
+recognized on Unix to open the standard C library.</p>
+<p>For distribution purposes, remember that there is a new
+<code class="docutils literal notranslate"><span class="pre">_simple_example.py</span></code> file generated.  You can either include it
+statically within your project’s source files, or, with Setuptools,
+you can say in the <code class="docutils literal notranslate"><span class="pre">setup.py</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">setuptools</span><span class="w"> </span><span class="kn">import</span> <span class="n">setup</span>
+
+<span class="n">setup</span><span class="p">(</span>
+    <span class="o">...</span>
+    <span class="n">setup_requires</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;cffi&gt;=1.0.0&quot;</span><span class="p">],</span>
+    <span class="n">cffi_modules</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;simple_example_build.py:ffibuilder&quot;</span><span class="p">],</span>
+    <span class="n">install_requires</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;cffi&gt;=1.0.0&quot;</span><span class="p">],</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>In summary, this mode is useful when you wish to declare many C structures but
+do not need fast interaction with a shared object. It is useful for parsing
+binary files, for instance.</p>
+</section>
+<section id="in-line-api-level">
+<h3><a class="toc-backref" href="#id22" role="doc-backlink">In-line, API level</a><a class="headerlink" href="#in-line-api-level" title="Link to this heading">¶</a></h3>
+<p>The “API level + in-line” mode combination exists but is long
+deprecated.  It used to be done with <code class="docutils literal notranslate"><span class="pre">lib</span> <span class="pre">=</span> <span class="pre">ffi.verify(&quot;C</span> <span class="pre">header&quot;)</span></code>.
+The out-of-line variant with <a class="reference internal" href="cdef.html#set-source"><span class="std std-ref">set_source(“modname”, “C header”)</span></a> is
+preferred and avoids a number of problems when the project grows in
+size.</p>
+</section>
+</section>
+<section id="embedding">
+<span id="id8"></span><h2><a class="toc-backref" href="#id23" role="doc-backlink">Embedding</a><a class="headerlink" href="#embedding" title="Link to this heading">¶</a></h2>
+<p><em>New in version 1.5.</em></p>
+<p>CFFI can be used for <a class="reference external" href="embedding.html">embedding</a>: creating a standard
+dynamically-linked library (<code class="docutils literal notranslate"><span class="pre">.dll</span></code> under Windows, <code class="docutils literal notranslate"><span class="pre">.so</span></code> elsewhere)
+which can be used from a C application.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">cffi</span>
+<span class="n">ffibuilder</span> <span class="o">=</span> <span class="n">cffi</span><span class="o">.</span><span class="n">FFI</span><span class="p">()</span>
+
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">embedding_api</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    int do_stuff(int, int);</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">set_source</span><span class="p">(</span><span class="s2">&quot;my_plugin&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">embedding_init_code</span><span class="p">(</span><span class="s2">&quot;&quot;&quot;</span>
+<span class="s2">    from my_plugin import ffi</span>
+
+<span class="s2">    @ffi.def_extern()</span>
+<span class="s2">    def do_stuff(x, y):</span>
+<span class="s2">        print(&quot;adding </span><span class="si">%d</span><span class="s2"> and </span><span class="si">%d</span><span class="s2">&quot; % (x, y))</span>
+<span class="s2">        return x + y</span>
+<span class="s2">&quot;&quot;&quot;</span><span class="p">)</span>
+
+<span class="n">ffibuilder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="s2">&quot;plugin-1.5.*&quot;</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>This simple example creates <code class="docutils literal notranslate"><span class="pre">plugin-1.5.dll</span></code> or <code class="docutils literal notranslate"><span class="pre">plugin-1.5.so</span></code> as
+a DLL with a single exported function, <code class="docutils literal notranslate"><span class="pre">do_stuff()</span></code>.  You execute
+the script above once, with the interpreter you want to have
+internally used; it can be CPython 2.x or 3.x or PyPy.  This DLL can
+then be used “as usual” from an application; the application doesn’t
+need to know that it is talking with a library made with Python and
+CFFI.  At runtime, when the application calls <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">do_stuff(int,</span>
+<span class="pre">int)</span></code>, the Python interpreter is automatically initialized and <code class="docutils literal notranslate"><span class="pre">def</span>
+<span class="pre">do_stuff(x,</span> <span class="pre">y):</span></code> gets called.  <a class="reference external" href="embedding.html">See the details in the documentation
+about embedding.</a></p>
+</section>
+<section id="what-actually-happened">
+<h2><a class="toc-backref" href="#id24" role="doc-backlink">What actually happened?</a><a class="headerlink" href="#what-actually-happened" title="Link to this heading">¶</a></h2>
+<p>The CFFI interface operates on the same level as C - you declare types
+and functions using the same syntax as you would define them in C.  This
+means that most of the documentation or examples can be copied straight
+from the man pages.</p>
+<p>The declarations can contain <strong>types, functions, constants</strong>
+and <strong>global variables.</strong> What you pass to the <a class="reference internal" href="cdef.html#cdef"><span class="std std-ref">cdef()</span></a> must not
+contain more than that; in particular, <code class="docutils literal notranslate"><span class="pre">#ifdef</span></code> or <code class="docutils literal notranslate"><span class="pre">#include</span></code>
+directives are not supported.  The cdef in the above examples are just
+that - they declared “there is a function in the C level with this
+given signature”, or “there is a struct type with this shape”.</p>
+<p>In the ABI examples, the <a class="reference internal" href="cdef.html#dlopen"><span class="std std-ref">dlopen()</span></a> calls load libraries manually.
+At the binary level, a program is split into multiple namespaces—a
+global one (on some platforms), plus one namespace per library.  So
+<code class="docutils literal notranslate"><span class="pre">dlopen()</span></code> returns a <code class="docutils literal notranslate"><span class="pre">&lt;FFILibrary&gt;</span></code> object, and this object has
+got as attributes all function, constant and variable symbols that are
+coming from this library and that have been declared in the
+<code class="docutils literal notranslate"><span class="pre">cdef()</span></code>.  If you have several interdependent libraries to load,
+you would call <code class="docutils literal notranslate"><span class="pre">cdef()</span></code> only once but <code class="docutils literal notranslate"><span class="pre">dlopen()</span></code> several times.</p>
+<p>By opposition, the API mode works more closely like a C program: the C
+linker (static or dynamic) is responsible for finding any symbol used.
+You name the libraries in the <code class="docutils literal notranslate"><span class="pre">libraries</span></code> keyword argument to
+<a class="reference internal" href="cdef.html#set-source"><span class="std std-ref">set_source()</span></a>, but never need to say which symbol comes
+from which library.
+Other common arguments to <code class="docutils literal notranslate"><span class="pre">set_source()</span></code> include <code class="docutils literal notranslate"><span class="pre">library_dirs</span></code> and
+<code class="docutils literal notranslate"><span class="pre">include_dirs</span></code>; all these arguments are passed to the standard
+distutils/setuptools.</p>
+<p>The <a class="reference internal" href="ref.html#new"><span class="std std-ref">ffi.new()</span></a> lines allocate C objects.  They are filled
+with zeroes initially, unless the optional second argument is used.
+If specified, this argument gives an “initializer”, like you can use
+with C code to initialize global variables.</p>
+<p>The actual <code class="docutils literal notranslate"><span class="pre">lib.*()</span></code> function calls should be obvious: it’s like C.</p>
+</section>
+<section id="abi-versus-api">
+<span id="id11"></span><h2><a class="toc-backref" href="#id25" role="doc-backlink">ABI versus API</a><a class="headerlink" href="#abi-versus-api" title="Link to this heading">¶</a></h2>
+<p>Accessing the C library at the binary level (“ABI”) is fraught
+with problems, particularly on non-Windows platforms.</p>
+<p>The most immediate drawback of the ABI level is that calling functions
+needs to go through the very general <em>libffi</em> library, which is slow
+(and not always perfectly tested on non-standard platforms).  The API
+mode instead compiles a CPython C wrapper that directly invokes the
+target function.  It can be massively faster (and works
+better than libffi ever will).</p>
+<p>The more fundamental reason to prefer the API mode is that <em>the C
+libraries are typically meant to be used with a C compiler.</em> You are not
+supposed to do things like guess where fields are in the structures.
+The “real example” above shows how CFFI uses a C compiler under the
+hood: this example uses <a class="reference internal" href="cdef.html#set-source"><span class="std std-ref">set_source(…, “C source…”)</span></a> and never
+<a class="reference internal" href="cdef.html#dlopen"><span class="std std-ref">dlopen()</span></a>.  When using this approach,
+we have the advantage that we can use literally “<code class="docutils literal notranslate"><span class="pre">...</span></code>” at various places in
+the <a class="reference internal" href="cdef.html#cdef"><span class="std std-ref">cdef()</span></a>, and the missing information will be completed with the
+help of the C compiler.  CFFI will turn this into a single C source file,
+which contains the “C source” part unmodified, followed by some
+“magic” C code and declarations derived from the <code class="docutils literal notranslate"><span class="pre">cdef()</span></code>.  When
+this C file is compiled, the resulting C extension module will contain
+all the information we need—or the C compiler will give warnings or
+errors, as usual e.g. if we misdeclare some function’s signature.</p>
+<p>Note that the “C source” part from <code class="docutils literal notranslate"><span class="pre">set_source()</span></code> can contain
+arbitrary C code.  You can use this to declare some
+more helper functions written in C.  To export
+these helpers to Python, put their signature in the <code class="docutils literal notranslate"><span class="pre">cdef()</span></code> too.
+(You can use the <code class="docutils literal notranslate"><span class="pre">static</span></code> C keyword in the “C source” part,
+as in <code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">int</span> <span class="pre">myhelper(int</span> <span class="pre">x)</span> <span class="pre">{</span> <span class="pre">return</span> <span class="pre">x</span> <span class="pre">*</span> <span class="pre">42;</span> <span class="pre">}</span></code>,
+because these helpers are only
+referenced from the “magic” C code that is generated afterwards in the
+same C file.)</p>
+<p>This can be used for example to wrap “crazy” macros into more standard
+C functions.  The extra layer of C can be useful for other reasons
+too, like calling functions that expect some complicated argument
+structures that you prefer to build in C rather than in Python.  (On
+the other hand, if all you need is to call “function-like” macros,
+then you can directly declare them in the <code class="docutils literal notranslate"><span class="pre">cdef()</span></code> as if they were
+functions.)</p>
+<p>The generated piece of C code should be the same independently on the
+platform on which you run it (or the Python version), so in simple cases
+you can directly distribute the pre-generated C code and treat it as a
+regular C extension module (which depends on the <code class="docutils literal notranslate"><span class="pre">_cffi_backend</span></code>
+module, on CPython).  The special Setuptools lines in the <a class="reference internal" href="#real-example">example
+above</a> are meant for the more complicated cases where we need to
+regenerate the C sources as well—e.g. because the Python script that
+regenerates this file will itself look around the system to know what it
+should include or not.</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">CFFI</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="goals.html">Goals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="goals.html#comments-and-bugs">Comments and bugs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="whatsnew.html">What’s New</a></li>
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation and Status</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Overview</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#main-mode-of-usage">Main mode of usage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#other-cffi-modes">Other CFFI modes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#embedding">Embedding</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#what-actually-happened">What actually happened?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#abi-versus-api">ABI versus API</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="using.html">Using the ffi/lib objects</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ref.html">CFFI Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cdef.html">Preparing and Distributing modules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="embedding.html">Using CFFI for embedding</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="installation.html" title="previous chapter">Installation and Status</a></li>
+      <li>Next: <a href="using.html" title="next chapter">Using the ffi/lib objects</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2012-2018, Armin Rigo, Maciej Fijalkowski.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.1.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/overview.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

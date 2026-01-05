@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Installation and Status &#8212; CFFI 1.17.1 documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=3707c40e"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Overview" href="overview.html" />
+    <link rel="prev" title="What’s New" href="whatsnew.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="installation-and-status">
+<h1>Installation and Status<a class="headerlink" href="#installation-and-status" title="Link to this heading">¶</a></h1>
+<p>Quick installation for CPython (cffi is distributed with PyPy):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">cffi</span></code></p></li>
+<li><p>or get the source code via the <a class="reference external" href="http://pypi.python.org/pypi/cffi">Python Package Index</a>.</p></li>
+</ul>
+<p>In more details:</p>
+<p>This code has been developed on Linux, but should work on any POSIX
+platform as well as on Windows 32 and 64.  (It relies occasionally on
+libffi, so it depends on libffi being bug-free; this may not be fully
+the case on some of the more exotic platforms.)</p>
+<p>CFFI is tested with CPython 3.8-3.13.</p>
+<p>The core speed of CFFI is better than ctypes, with import times being
+either lower if you use the post-1.0 features, or much higher if you
+don’t.  The wrapper Python code you typically need to write around the
+raw CFFI interface slows things down on CPython, but not unreasonably
+so.  On PyPy, this wrapper code has a minimal impact thanks to the JIT
+compiler.  This makes CFFI the recommended way to interface with C
+libraries on PyPy.</p>
+<p>Requirements:</p>
+<ul class="simple">
+<li><p>CPython 3.8+, or PyPy (PyPy 2.0 for the earliest
+versions of CFFI; or PyPy 2.6 for CFFI 1.0).</p></li>
+<li><p>in some cases you need to be able to compile C extension modules.
+On non-Windows platforms, this usually means installing the package
+<code class="docutils literal notranslate"><span class="pre">python-dev</span></code>.  Refer to the appropriate docs for your OS.</p></li>
+<li><p>on CPython, on non-Windows platforms, you also need to install
+<code class="docutils literal notranslate"><span class="pre">libffi-dev</span></code> in order to compile CFFI itself.</p></li>
+<li><p>pycparser &gt;= 2.06: <a class="reference external" href="https://github.com/eliben/pycparser">https://github.com/eliben/pycparser</a> (automatically
+tracked by <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">cffi</span></code>).</p></li>
+<li><p><a class="reference external" href="http://pypi.python.org/pypi/pytest">pytest</a> is needed to run the tests of CFFI itself.</p></li>
+</ul>
+<p>Download and Installation:</p>
+<ul class="simple">
+<li><p><a class="reference external" href="https://pypi.python.org/pypi/cffi">https://pypi.python.org/pypi/cffi</a></p></li>
+<li><p>Or grab the most current version from <a href="#id2"><span class="problematic" id="id3">`GitHub`_</span></a>:
+<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">clone</span> <span class="pre">https://github.com/python-cffi/cffi</span></code></p></li>
+<li><p>running the tests: <code class="docutils literal notranslate"><span class="pre">pytest</span>&#160; <span class="pre">c/</span>&#160; <span class="pre">testing/</span></code> (if you didn’t
+install cffi yet, you need first <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">setup_base.py</span> <span class="pre">build_ext</span> <span class="pre">-f</span>
+<span class="pre">-i</span></code>)</p></li>
+</ul>
+<p>Demos:</p>
+<ul class="simple">
+<li><p>The <a class="reference external" href="https://github.com/python-cffi/cffi/blob/main/demo">demo</a> directory contains a number of small and large demos
+of using <code class="docutils literal notranslate"><span class="pre">cffi</span></code>.</p></li>
+<li><p>The documentation below might be sketchy on details; for now the
+ultimate reference is given by the tests, notably
+<a class="reference external" href="https://github.com/python-cffi/cffi/blob/main/testing/cffi1/test_verify1.py">testing/cffi1/test_verify1.py</a> and <a class="reference external" href="https://github.com/python-cffi/cffi/blob/main/testing/cffi0/backend_tests.py">testing/cffi0/backend_tests.py</a>.</p></li>
+</ul>
+<section id="platform-specific-instructions">
+<h2>Platform-specific instructions<a class="headerlink" href="#platform-specific-instructions" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">libffi</span></code> is notoriously messy to install and use — to the point that
+CPython includes its own copy to avoid relying on external packages.
+CFFI does the same for Windows, but not for other platforms (which should
+have their own working libffi’s).
+Modern Linuxes work out of the box thanks to <code class="docutils literal notranslate"><span class="pre">pkg-config</span></code>.  Here are some
+(user-supplied) instructions for other platforms.</p>
+<section id="macos-x">
+<h3>MacOS X<a class="headerlink" href="#macos-x" title="Link to this heading">¶</a></h3>
+<p><strong>Homebrew</strong> (Thanks David Griffin and Mark Keller for this)</p>
+<ol class="arabic simple">
+<li><p>Install homebrew: <a class="reference external" href="http://brew.sh">http://brew.sh</a></p></li>
+<li><p>Run the following commands in a terminal</p></li>
+</ol>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>brew install pkg-config libffi
+PKG_CONFIG_PATH=$(brew --prefix libffi)/lib/pkgconfig pip install --no-binary cffi cffi
+</pre></div>
+</div>
+<p>(the <code class="docutils literal notranslate"><span class="pre">--no-binary</span> <span class="pre">cffi</span></code> might be needed or not.)</p>
+<p>Alternatively, <strong>on OS/X 10.6</strong> (Thanks Juraj Sukop for this)</p>
+<p>For building libffi you can use the default install path, but then, in
+<code class="docutils literal notranslate"><span class="pre">setup.py</span></code> you need to change:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">include_dirs</span> <span class="o">=</span> <span class="p">[]</span>
+</pre></div>
+</div>
+<p>to:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">include_dirs</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;/usr/local/lib/libffi-3.0.11/include&#39;</span><span class="p">]</span>
+</pre></div>
+</div>
+<p>Then running <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">setup.py</span> <span class="pre">build</span></code> complains about “fatal error: error writing to -: Broken pipe”, which can be fixed by running:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ARCHFLAGS</span><span class="o">=</span><span class="s2">&quot;-arch i386 -arch x86_64&quot;</span> <span class="n">python</span> <span class="n">setup</span><span class="o">.</span><span class="n">py</span> <span class="n">build</span>
+</pre></div>
+</div>
+<p>as described <a class="reference external" href="http://superuser.com/questions/259278/python-2-6-1-pycrypto-2-3-pypi-package-broken-pipe-during-build">here</a>.</p>
+</section>
+<section id="windows-32-64-bit">
+<h3>Windows (32/64-bit)<a class="headerlink" href="#windows-32-64-bit" title="Link to this heading">¶</a></h3>
+<p>Win32 and Win64 work and are tested at least each official release.</p>
+<p>The recommended C compiler compatible with Python 2.7 is this one:
+<a class="reference external" href="http://www.microsoft.com/en-us/download/details.aspx?id=44266">http://www.microsoft.com/en-us/download/details.aspx?id=44266</a>
+There is a known problem with distutils on Python 2.7, as
+explained in <a class="reference external" href="https://bugs.python.org/issue23246">https://bugs.python.org/issue23246</a>, and the same
+problem applies whenever you want to run compile() to build a dll with
+this specific compiler suite download.
+<code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">setuptools</span></code> might help, but YMMV</p>
+<p>More generally, the solution that should always work is to download the
+sources of CFFI (instead of a prebuilt binary) and make sure that you
+build it with the same version of Python that will use it.
+For example, with virtualenv:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">virtualenv</span> <span class="pre">~/venv</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cd</span> <span class="pre">~/path/to/sources/of/cffi</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">~/venv/bin/python</span> <span class="pre">setup.py</span> <span class="pre">build</span> <span class="pre">--force</span></code> # forcing a rebuild to
+make sure</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">~/venv/bin/python</span> <span class="pre">setup.py</span> <span class="pre">install</span></code></p></li>
+</ul>
+<p>This will compile and install CFFI in this virtualenv, using the
+Python from this virtualenv.</p>
+</section>
+<section id="netbsd">
+<h3>NetBSD<a class="headerlink" href="#netbsd" title="Link to this heading">¶</a></h3>
+<p>You need to make sure you have an up-to-date version of libffi, which
+fixes some bugs.</p>
+</section>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">CFFI</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="goals.html">Goals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="goals.html#comments-and-bugs">Comments and bugs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="whatsnew.html">What’s New</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Installation and Status</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#platform-specific-instructions">Platform-specific instructions</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="using.html">Using the ffi/lib objects</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ref.html">CFFI Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cdef.html">Preparing and Distributing modules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="embedding.html">Using CFFI for embedding</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="whatsnew.html" title="previous chapter">What’s New</a></li>
+      <li>Next: <a href="overview.html" title="next chapter">Overview</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2012-2018, Armin Rigo, Maciej Fijalkowski.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.1.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/installation.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>
